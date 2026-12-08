@@ -59,7 +59,7 @@ const char* gpsWiringAdvice(GpsWiring verdict) {
 BatteryWiring batteryWiring(uint32_t minMv, uint32_t maxMv) {
   if (maxMv - minMv > 200) return BatteryWiring::Floating;
   const uint32_t avg = (minMv + maxMv) / 2;
-  if (avg < 150) return BatteryWiring::NoBattery;
+  if (avg < 400) return BatteryWiring::NoBattery;  // el ADC no baja de ~0,15 V
   if (avg < 1500) return BatteryWiring::Floating;  // una LiPo nunca da tan poco: no es real
   if (avg <= 2250) return BatteryWiring::Battery;
   return BatteryWiring::TooHigh;
@@ -83,3 +83,22 @@ const char* batteryWiringAdvice(BatteryWiring verdict) {
 }
 
 bool buttonStuck(uint32_t lowSamples, uint32_t samples) { return mostly(lowSamples, samples); }
+
+void hexDump(const uint8_t* data, size_t n, char* out, size_t cap) {
+  static const char kHex[] = "0123456789ABCDEF";
+  if (cap == 0) return;
+  // Cada byte ocupa 3 caracteres en hex y 1 en texto; más " | " y el final.
+  size_t fit = cap > 4 ? (cap - 4) / 4 : 0;
+  if (n > fit) n = fit;
+  size_t pos = 0;
+  for (size_t i = 0; i < n; i++) {
+    if (i > 0) out[pos++] = ' ';
+    out[pos++] = kHex[data[i] >> 4];
+    out[pos++] = kHex[data[i] & 0x0F];
+  }
+  out[pos++] = ' ';
+  out[pos++] = '|';
+  out[pos++] = ' ';
+  for (size_t i = 0; i < n; i++) out[pos++] = (data[i] >= 32 && data[i] < 127) ? (char)data[i] : '.';
+  out[pos] = 0;
+}

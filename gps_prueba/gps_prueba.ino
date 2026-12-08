@@ -13,6 +13,7 @@
 #include "debouncer.h"
 #include "gpsdiag.h"
 #include "wiring.h"
+#include "baudscan.h"
 #include "pins.h"
 
 LGFX lcd;
@@ -24,17 +25,22 @@ struct Button {
   Debouncer debouncer;
   uint32_t count;
   bool stuck;  // en la comprobación de cables estaba siempre pulsado
+  bool armed;  // se ha visto suelto: a partir de ahí una pulsación es de verdad
 };
 
 Button buttons[] = {
-    {"+", PIN_BTN_ZOOM_IN, Debouncer(30), 0, false},
-    {"-", PIN_BTN_ZOOM_OUT, Debouncer(30), 0, false},
-    {"OK", PIN_BTN_OK, Debouncer(30), 0, false},
-    {"<-", PIN_BTN_BACK, Debouncer(30), 0, false},
+    {"+", PIN_BTN_ZOOM_IN, Debouncer(30), 0, false, true},
+    {"-", PIN_BTN_ZOOM_OUT, Debouncer(30), 0, false, true},
+    {"OK", PIN_BTN_OK, Debouncer(30), 0, false, true},
+    {"<-", PIN_BTN_BACK, Debouncer(30), 0, false, true},
 };
 const char* lastButton = "ninguno";
 
 uint32_t gpsStartMs = 0;  // cuándo empezamos a escuchar al GPS
+BaudScanner gpsBaud(GPS_BAUDS, sizeof(GPS_BAUDS) / sizeof(GPS_BAUDS[0]), 2500);
+bool gpsBaudAnnounced = false;
+uint8_t rawBytes[16];      // primeros bytes llegados desde la última línea del Monitor Serie
+size_t rawCount = 0;
 
 // Resultado de la comprobación de cables
 Line wiringGpsRx = Line::Floating, wiringGpsTx = Line::Floating;
@@ -199,13 +205,21 @@ void logToSerial(uint32_t now) {
   const uint32_t perSecond = now > lastMs ? (chars - lastChars) * 1000UL / (now - lastMs) : 0;
   lastChars = chars;
   lastMs = now;
-  Serial.printf("t=%lus GPS car=%lu (%lu/s) frases=%lu malas=%lu sat=%lu fix=%d lat=%.6f lon=%.6f | botones +%lu -%lu OK%lu <-%lu\n",
-                (unsigned long)(now / 1000), (unsigned long)chars, (unsigned long)perSecond,
+  Serial.printf("t=%lus GPS %lu baud%s car=%lu (%lu/s) frases=%lu malas=%lu sat=%lu fix=%d lat=%.6f lon=%.6f | botones +%lu -%lu OK%lu <-%lu\n",
+                (unsigned long)(now / 1000), (unsigned long)gpsBaud.baud(),
+                gpsBaud.locked() ? "" : " (probando)", (unsigned long)chars, (unsigned long)perSecond,
                 (unsigned long)gps.passedChecksum(), (unsigned long)gps.failedChecksum(),
                 (unsigned long)(gps.satellites.isValid() ? gps.satellites.value() : 0),
                 gps.location.isValid(), gps.location.lat(), gps.location.lng(),
                 (unsigned long)buttons[0].count, (unsigned long)buttons[1].count,
                 (unsigned long)buttons[2].count, (unsigned long)buttons[3].count);
+  // Sin ninguna frase válida todavía: enseña lo que llega tal cual, para ver si es basura.
+  if (gps.passedChecksum() == 0 && rawCount > 0) {
+    char dump[80];
+    hexDump(rawBytes, rawCount, dump, sizeof(dump));
+    Serial.printf("  bytes: %s\n", dump);
+  }
+  rawCount = 0;
 }
 
 // ---------- Comprobación de cables ----------
@@ -243,6 +257,7 @@ void probeWiring() {
       delay(1);
     }
     b.stuck = buttonStuck(lows, 200);
+    b.armed = !b.stuck;
   }
   wiringBatteryMinMv = UINT32_MAX;
   wiringBatteryMaxMv = 0;
@@ -320,8 +335,9 @@ void setup() {
 
   testSd();
   printWiringReport();
-  Serial2.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
   gpsStartMs = millis();
+  gpsBaud.start(gpsStartMs, gps.passedChecksum());
+  Serial2.begin(gpsBaud.baud(), SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   drawLayout();
   drawSdValues();
@@ -331,7 +347,11 @@ void loop() {
   static uint32_t lastDraw = 0;
   static uint32_t lastLog = 0;
 
-  while (Serial2.available()) gps.encode(Serial2.read());
+  while (Serial2.available()) {
+    const int c = Serial2.read();
+    gps.encode((char)c);
+    if (rawCount < sizeof(rawBytes)) rawBytes[rawCount++] = (uint8_t)c;
+  }
 
   while (Serial.available()) {  // «c» en el Monitor Serie: repetir la comprobación de cables
     const int c = Serial.read();
@@ -339,16 +359,32 @@ void loop() {
       Serial2.end();
       probeWiring();
       printWiringReport();
-      Serial2.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
+      Serial2.begin(gpsBaud.baud(), SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
     }
   }
 
   uint32_t now = millis();
+  if (gpsBaud.update(now, gps.passedChecksum())) {
+    Serial2.updateBaudRate(gpsBaud.baud());
+    Serial.printf("GPS: a la velocidad anterior no llega ninguna frase válida; pruebo %lu baudios\n",
+                  (unsigned long)gpsBaud.baud());
+  }
+  if (gpsBaud.locked() && !gpsBaudAnnounced) {
+    gpsBaudAnnounced = true;
+    Serial.printf("GPS: Velocidad del GPS detectada: %lu baudios\n", (unsigned long)gpsBaud.baud());
+  }
   for (auto& b : buttons) {
-    if (b.debouncer.update(digitalRead(b.pin) == LOW, now)) {
-      b.count++;
-      lastButton = b.name;
-      Serial.printf("Botón %s (D%d) pulsado: cable bien\n", b.name, b.pin);
+    const bool raw = digitalRead(b.pin) == LOW;
+    if (!raw) b.armed = true;
+    if (b.debouncer.update(raw, now)) {
+      if (b.armed) {
+        b.count++;
+        lastButton = b.name;
+        Serial.printf("Botón %s (D%d) pulsado: cable bien\n", b.name, b.pin);
+      } else {
+        Serial.printf("Botón %s (D%d) sigue pulsado desde el arranque: no cuenta. Revisa sus patas.\n",
+                      b.name, b.pin);
+      }
     }
   }
 

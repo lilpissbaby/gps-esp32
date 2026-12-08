@@ -24,7 +24,9 @@ struct HardwareSerial {
   std::string out;         // todo lo que el sketch escribe (Monitor Serie)
   std::deque<char> rx;     // lo que "teclea" la persona en el Monitor Serie
   bool open = false;
-  void begin(unsigned long, uint32_t = 0, int8_t = -1, int8_t = -1) { open = true; }
+  unsigned long baud = 0;  // última velocidad pedida
+  void begin(unsigned long b, uint32_t = 0, int8_t = -1, int8_t = -1) { open = true; baud = b; }
+  void updateBaudRate(unsigned long b) { baud = b; }
   void end() { open = false; }
   int available() { return (int)rx.size(); }
   int read() { char c = rx.front(); rx.pop_front(); return c; }

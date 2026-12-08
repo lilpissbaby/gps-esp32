@@ -21,7 +21,7 @@ Alimenta solo por el USB del ordenador. La batería, el TP4056 y el MT3608 se qu
 | Lector SD | CLK · MOSI | D18 · D23 (los mismos que la pantalla) |
 | Lector SD | MISO · CS | D19 · D5 |
 | GPS (Heltec L76K, ver abajo) | VDD_3V3 · Ve_3V3 · GND | 3V3 · 3V3 · GND |
-| GPS (Heltec L76K, ver abajo) | RX_GPS · TX_GPS | D16 · D17 |
+| GPS (Heltec L76K, ver abajo) | RX_GPS · TX_GPS | D16 · D17 (la velocidad se detecta sola) |
 | Botón zoom + | una pata a GND | D25 |
 | Botón zoom − | una pata a GND | D26 |
 | Botón OK | una pata a GND | D27 |
@@ -72,7 +72,9 @@ Abre el Monitor Serie a 115200 **antes** de que termine de arrancar (o pulsa el 
 - **GPS**: el ESP32 lee D16 y D17 con sus resistencias internas y distingue si cada pin está al aire, a 3,3 V, a 0 V o recibiendo datos. Así sabe si el GPS no tiene corriente, si TX y RX están cruzados, si el cable de TX no llega o si el GPS tiene corriente pero está dormido.
 - **Batería**: mira si D35 baila (falta la resistencia de abajo).
 - Escribe **c** y pulsa Enter en el Monitor Serie para repetir la comprobación sin reiniciar, por ejemplo después de mover un cable.
-- Cada 2 s sale además una línea con el GPS: caracteres por segundo (cientos si está bien conectado), frases válidas y frases con errores.
+- Cada 2 s sale además una línea con el GPS: la velocidad (baudios) a la que se le escucha, caracteres por segundo (cientos si está bien conectado), frases válidas y frases con errores. Mientras no llegue ninguna frase válida, debajo salen los bytes que llegan tal cual («bytes: 24 47 4E… | $GN…»): si se lee «$GN» o «$GP», llegan frases; si son símbolos raros, es basura.
+- **Velocidad del GPS**: si en 2,5 s no llega ninguna frase válida, el programa prueba otra velocidad (9600, 38400, 19200, 57600, 115200, 4800 y 230400) y lo dice. Cuando acierta, sale «Velocidad del GPS detectada».
+- Un botón que ya está pulsado al arrancar no cuenta hasta que se suelte: así un botón mal puesto no parece que funciona.
 
 ## 6. Qué tienes que ver
 

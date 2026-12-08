@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 // Comprobación de cables desde el ESP32. Un pin se lee muchas veces, primero con su
@@ -31,6 +32,10 @@ const char* gpsWiringAdvice(GpsWiring verdict);
 enum class BatteryWiring { NoBattery, Battery, Floating, TooHigh };
 BatteryWiring batteryWiring(uint32_t minMv, uint32_t maxMv);
 const char* batteryWiringAdvice(BatteryWiring verdict);
+
+// Escribe en out los bytes en hexadecimal y como texto («24 47 4E | $GN»; lo no imprimible,
+// '.'), cortando si no cabe. Sirve para ver en el Monitor Serie qué llega del GPS.
+void hexDump(const uint8_t* data, size_t n, char* out, size_t cap);
 
 // Botón con pull-up que lee LOW casi siempre durante la comprobación: está siempre pulsado.
 bool buttonStuck(uint32_t lowSamples, uint32_t samples);

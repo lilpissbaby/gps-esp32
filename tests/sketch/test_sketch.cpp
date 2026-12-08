@@ -20,6 +20,7 @@ uint8_t g_pinMode[40];
 uint32_t g_dataToggle = 0;
 bool g_adcFloating = false;
 uint32_t g_adcMv = 0;
+uint32_t g_gpsSentences = 0;
 bool fs::FS::exists(const char*) { return g_sdHasJpg; }
 bool SDFS::begin(uint8_t, SPIClass&, uint32_t) { return g_sdPresent; }
 
@@ -33,6 +34,8 @@ static void wireGoodBoard() {
   g_adcFloating = false;
   g_adcMv = 0;
   g_sdPresent = true;
+  g_gpsSentences = 0;
+  Serial2.rx.clear();
 }
 
 static void bootAndReport() {
@@ -152,6 +155,59 @@ void test_pulsar_boton_confirma_su_cable() {
   TEST_ASSERT_TRUE(said("(D25) pulsado: cable bien"));
 }
 
+// Un botón que ya está pulsado al arrancar (patas mal puestas) no se da por bueno.
+void test_boton_pulsado_desde_el_arranque_no_cuenta() {
+  wireGoodBoard();
+  g_pinWire[PIN_BTN_OK] = WIRE_LOW;
+  bootAndReport();
+  Serial.out.clear();
+  for (int i = 0; i < 4; i++) { g_millis += 20; loop(); }
+  TEST_ASSERT_FALSE(said("(D27) pulsado: cable bien"));
+  TEST_ASSERT_TRUE(said("(D27) sigue pulsado"));
+  // Si se suelta y se vuelve a pulsar, entonces sí.
+  g_pinWire[PIN_BTN_OK] = WIRE_FLOATING;
+  for (int i = 0; i < 4; i++) { g_millis += 20; loop(); }
+  g_pinWire[PIN_BTN_OK] = WIRE_LOW;
+  for (int i = 0; i < 4; i++) { g_millis += 20; loop(); }
+  TEST_ASSERT_TRUE(said("(D27) pulsado: cable bien"));
+}
+
+// Sin frases válidas en 2,5 s, prueba la siguiente velocidad y lo dice.
+void test_prueba_otra_velocidad_si_no_hay_frases() {
+  wireGoodBoard();
+  bootAndReport();
+  TEST_ASSERT_EQUAL(9600UL, Serial2.baud);
+  Serial.out.clear();
+  g_millis += 2600;
+  loop();
+  TEST_ASSERT_EQUAL(38400UL, Serial2.baud);
+  TEST_ASSERT_TRUE(said("pruebo 38400"));
+}
+
+// En cuanto llegan frases válidas se queda con esa velocidad y lo anuncia.
+void test_anuncia_la_velocidad_detectada() {
+  g_gpsSentences = 5;
+  g_millis += 100;
+  loop();
+  g_millis += 5000;
+  loop();
+  TEST_ASSERT_EQUAL(38400UL, Serial2.baud);
+  TEST_ASSERT_TRUE(said("Velocidad del GPS detectada: 38400"));
+}
+
+// Mientras no haya frases válidas, el Monitor Serie enseña los bytes que llegan tal cual.
+void test_muestra_los_bytes_que_llegan() {
+  wireGoodBoard();
+  bootAndReport();
+  Serial.out.clear();
+  const char* junk = "$GN\x0D\xFF";
+  for (const char* c = junk; *c; c++) Serial2.rx.push_back(*c);
+  loop();
+  g_millis += 2100;
+  loop();
+  TEST_ASSERT_TRUE(said("24 47 4E 0D FF | $GN.."));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_arranque_con_jpg_no_avisa_de_tx_rx);
@@ -165,5 +221,9 @@ int main() {
   RUN_TEST(test_informe_sd_no_responde);
   RUN_TEST(test_repetir_comprobacion_con_c);
   RUN_TEST(test_pulsar_boton_confirma_su_cable);
+  RUN_TEST(test_boton_pulsado_desde_el_arranque_no_cuenta);
+  RUN_TEST(test_prueba_otra_velocidad_si_no_hay_frases);
+  RUN_TEST(test_anuncia_la_velocidad_detectada);
+  RUN_TEST(test_muestra_los_bytes_que_llegan);
   return UNITY_END();
 }

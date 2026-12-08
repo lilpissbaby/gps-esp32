@@ -5,6 +5,8 @@
 #include "debouncer.h"
 #include "gpsdiag.h"
 #include "wiring.h"
+#include "baudscan.h"
+#include <string.h>
 
 void setUp() {}
 void tearDown() {}
@@ -82,6 +84,63 @@ void test_boton_casi_siempre_pulsado() { TEST_ASSERT_TRUE(buttonStuck(198, 200))
 void test_boton_suelto() { TEST_ASSERT_FALSE(buttonStuck(0, 200)); }
 void test_boton_pulsado_un_rato() { TEST_ASSERT_FALSE(buttonStuck(100, 200)); }
 
+// El ADC del ESP32 no baja de ~0,15 V: con 0 V reales marca 140-190 mV. Eso es "sin batería".
+void test_bateria_cero_con_el_desfase_del_adc() { TEST_ASSERT_EQUAL(BatteryWiring::NoBattery, batteryWiring(170, 190)); }
+
+// BaudScanner: prueba velocidades hasta que llega una frase NMEA válida.
+static const uint32_t kBauds[] = {9600, 38400, 19200};
+void test_baud_empieza_por_la_primera() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(1000);
+  TEST_ASSERT_EQUAL_UINT32(9600, b.baud());
+  TEST_ASSERT_FALSE(b.locked());
+}
+void test_baud_cambia_si_no_llegan_frases() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(1000);
+  TEST_ASSERT_FALSE(b.update(3400, 0));   // aún no han pasado 2,5 s
+  TEST_ASSERT_TRUE(b.update(3500, 0));    // toca cambiar
+  TEST_ASSERT_EQUAL_UINT32(38400, b.baud());
+}
+void test_baud_vuelve_a_empezar_tras_la_ultima() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0);
+  b.update(2500, 0);
+  b.update(5000, 0);
+  TEST_ASSERT_TRUE(b.update(7500, 0));
+  TEST_ASSERT_EQUAL_UINT32(9600, b.baud());
+}
+void test_baud_se_queda_con_la_buena() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0);
+  b.update(2500, 0);                      // pasa a 38400
+  TEST_ASSERT_FALSE(b.update(3000, 4));   // llegan frases válidas
+  TEST_ASSERT_TRUE(b.locked());
+  TEST_ASSERT_FALSE(b.update(60000, 4));  // y ya no se mueve
+  TEST_ASSERT_EQUAL_UINT32(38400, b.baud());
+}
+// Las frases contadas antes de empezar (a otra velocidad) no cuentan como acierto.
+void test_baud_no_cuenta_frases_de_antes() {
+  BaudScanner c(kBauds, 3, 2500);
+  c.start(0, 7);  // ya había 7 frases contadas antes de empezar
+  TEST_ASSERT_FALSE(c.update(1000, 7));
+  TEST_ASSERT_FALSE(c.locked());
+}
+
+// Bytes crudos para el Monitor Serie: en hexadecimal y como texto (no imprimibles = '.').
+void test_bytes_en_hex_y_texto() {
+  const uint8_t data[] = {0x24, 'G', 'N', 0x0D, 0xFF};
+  char out[64];
+  hexDump(data, sizeof(data), out, sizeof(out));
+  TEST_ASSERT_EQUAL_STRING("24 47 4E 0D FF | $GN..", out);
+}
+void test_bytes_no_se_sale_del_buffer() {
+  const uint8_t data[] = {1, 2, 3, 4, 5, 6, 7, 8};
+  char out[10];
+  hexDump(data, sizeof(data), out, sizeof(out));
+  TEST_ASSERT_TRUE(strlen(out) < sizeof(out));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_bateria_voltios);
@@ -121,5 +180,13 @@ int main() {
   RUN_TEST(test_boton_casi_siempre_pulsado);
   RUN_TEST(test_boton_suelto);
   RUN_TEST(test_boton_pulsado_un_rato);
+  RUN_TEST(test_bateria_cero_con_el_desfase_del_adc);
+  RUN_TEST(test_baud_empieza_por_la_primera);
+  RUN_TEST(test_baud_cambia_si_no_llegan_frases);
+  RUN_TEST(test_baud_vuelve_a_empezar_tras_la_ultima);
+  RUN_TEST(test_baud_se_queda_con_la_buena);
+  RUN_TEST(test_baud_no_cuenta_frases_de_antes);
+  RUN_TEST(test_bytes_en_hex_y_texto);
+  RUN_TEST(test_bytes_no_se_sale_del_buffer);
   return UNITY_END();
 }
