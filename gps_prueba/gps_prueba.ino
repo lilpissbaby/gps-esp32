@@ -241,6 +241,7 @@ Line probeLine(int pin) {
     highsDown += digitalRead(pin) == HIGH;
     delayMicroseconds(500);
   }
+  pinMode(pin, INPUT_PULLUP);  // reposo normal de un puerto serie: sin cable, lee 1 y no basura
   return classifyLine(highsUp, highsDown, PROBE_SAMPLES);
 }
 
@@ -336,7 +337,8 @@ void setup() {
   testSd();
   printWiringReport();
   gpsStartMs = millis();
-  gpsBaud.start(gpsStartMs, gps.passedChecksum());
+  gpsBaudAnnounced = false;
+  gpsBaud.start(gpsStartMs, gps.passedChecksum(), gps.failedChecksum());
   Serial2.begin(gpsBaud.baud(), SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   drawLayout();
@@ -364,10 +366,16 @@ void loop() {
   }
 
   uint32_t now = millis();
-  if (gpsBaud.update(now, gps.passedChecksum())) {
+  const uint32_t cyclesBefore = gpsBaud.fullCycles();
+  if (gpsBaud.update(now, gps.passedChecksum(), gps.failedChecksum())) {
     Serial2.updateBaudRate(gpsBaud.baud());
     Serial.printf("GPS: a la velocidad anterior no llega ninguna frase válida; pruebo %lu baudios\n",
                   (unsigned long)gpsBaud.baud());
+    if (gpsBaud.fullCycles() > cyclesBefore) {
+      Serial.println("GPS: ninguna velocidad funciona, así que el problema no es la velocidad: lo que");
+      Serial.println("     llega a D16 es ruido o una señal rota (mal contacto, soldadura, GND). Prueba a");
+      Serial.println("     quitar el cable de D16: si los car/s bajan a 0, la basura viene por ese cable.");
+    }
   }
   if (gpsBaud.locked() && !gpsBaudAnnounced) {
     gpsBaudAnnounced = true;

@@ -127,6 +127,40 @@ void test_baud_no_cuenta_frases_de_antes() {
   TEST_ASSERT_FALSE(c.locked());
 }
 
+// Con mucha basura, alguna «frase» cuadra la suma de control por casualidad (1 de cada 256):
+// eso no basta para dar la velocidad por buena (pasó con el L76K: 7 buenas y 1120 malas).
+void test_baud_no_se_engana_con_basura() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0);
+  TEST_ASSERT_FALSE(b.update(500, 1, 80));
+  TEST_ASSERT_FALSE(b.update(1500, 7, 1120));
+  TEST_ASSERT_FALSE(b.locked());
+}
+void test_baud_necesita_tres_frases() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0);
+  TEST_ASSERT_FALSE(b.update(500, 2, 0));
+  TEST_ASSERT_FALSE(b.locked());
+  b.update(900, 3, 1);
+  TEST_ASSERT_TRUE(b.locked());
+}
+// Las frases malas de antes de cambiar de velocidad tampoco cuentan.
+void test_baud_no_cuenta_malas_de_antes() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0, 0, 900);
+  b.update(500, 4, 900);
+  TEST_ASSERT_TRUE(b.locked());
+}
+void test_baud_cuenta_vueltas_completas() {
+  BaudScanner b(kBauds, 3, 2500);
+  b.start(0);
+  b.update(2500, 0);
+  b.update(5000, 0);
+  TEST_ASSERT_EQUAL_UINT32(0, b.fullCycles());
+  b.update(7500, 0);
+  TEST_ASSERT_EQUAL_UINT32(1, b.fullCycles());
+}
+
 // Bytes crudos para el Monitor Serie: en hexadecimal y como texto (no imprimibles = '.').
 void test_bytes_en_hex_y_texto() {
   const uint8_t data[] = {0x24, 'G', 'N', 0x0D, 0xFF};
@@ -186,6 +220,10 @@ int main() {
   RUN_TEST(test_baud_vuelve_a_empezar_tras_la_ultima);
   RUN_TEST(test_baud_se_queda_con_la_buena);
   RUN_TEST(test_baud_no_cuenta_frases_de_antes);
+  RUN_TEST(test_baud_no_se_engana_con_basura);
+  RUN_TEST(test_baud_necesita_tres_frases);
+  RUN_TEST(test_baud_no_cuenta_malas_de_antes);
+  RUN_TEST(test_baud_cuenta_vueltas_completas);
   RUN_TEST(test_bytes_en_hex_y_texto);
   RUN_TEST(test_bytes_no_se_sale_del_buffer);
   return UNITY_END();

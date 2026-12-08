@@ -20,7 +20,7 @@ uint8_t g_pinMode[40];
 uint32_t g_dataToggle = 0;
 bool g_adcFloating = false;
 uint32_t g_adcMv = 0;
-uint32_t g_gpsSentences = 0;
+uint32_t g_gpsSentences = 0, g_gpsFailed = 0;
 bool fs::FS::exists(const char*) { return g_sdHasJpg; }
 bool SDFS::begin(uint8_t, SPIClass&, uint32_t) { return g_sdPresent; }
 
@@ -35,6 +35,7 @@ static void wireGoodBoard() {
   g_adcMv = 0;
   g_sdPresent = true;
   g_gpsSentences = 0;
+  g_gpsFailed = 0;
   Serial2.rx.clear();
 }
 
@@ -208,6 +209,36 @@ void test_muestra_los_bytes_que_llegan() {
   TEST_ASSERT_TRUE(said("24 47 4E 0D FF | $GN.."));
 }
 
+// Basura con alguna frase «válida» por casualidad: no debe dar la velocidad por buena.
+void test_no_se_engana_con_basura() {
+  wireGoodBoard();
+  bootAndReport();
+  Serial.out.clear();
+  g_gpsSentences = 1;
+  g_gpsFailed = 500;
+  g_millis += 100;
+  loop();
+  TEST_ASSERT_FALSE(said("detectada"));
+}
+
+// Tras probar todas las velocidades sin éxito, dice que el problema no es la velocidad.
+void test_avisa_si_ninguna_velocidad_funciona() {
+  wireGoodBoard();
+  bootAndReport();
+  Serial.out.clear();
+  for (int i = 0; i < 7; i++) { g_millis += 2600; loop(); }
+  TEST_ASSERT_TRUE(said("ninguna velocidad funciona"));
+}
+
+// Tras la comprobación, los pines del GPS quedan con pull-up, como un puerto serie en reposo
+// (con pull-down, un cable con mal contacto daría ceros falsos).
+void test_pines_del_gps_quedan_con_pull_up() {
+  wireGoodBoard();
+  bootAndReport();
+  TEST_ASSERT_EQUAL(INPUT_PULLUP, g_pinMode[PIN_GPS_RX]);
+  TEST_ASSERT_EQUAL(INPUT_PULLUP, g_pinMode[PIN_GPS_TX]);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_arranque_con_jpg_no_avisa_de_tx_rx);
@@ -225,5 +256,8 @@ int main() {
   RUN_TEST(test_prueba_otra_velocidad_si_no_hay_frases);
   RUN_TEST(test_anuncia_la_velocidad_detectada);
   RUN_TEST(test_muestra_los_bytes_que_llegan);
+  RUN_TEST(test_no_se_engana_con_basura);
+  RUN_TEST(test_avisa_si_ninguna_velocidad_funciona);
+  RUN_TEST(test_pines_del_gps_quedan_con_pull_up);
   return UNITY_END();
 }
