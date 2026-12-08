@@ -20,8 +20,8 @@ Alimenta solo por el USB del ordenador. La batería, el TP4056 y el MT3608 se qu
 | Lector SD | 3v3 · GND | 3V3 · GND |
 | Lector SD | CLK · MOSI | D18 · D23 (los mismos que la pantalla) |
 | Lector SD | MISO · CS | D19 · D5 |
-| GPS | VCC · GND | 3V3 · GND |
-| GPS | TX · RX | D16 · D17 |
+| GPS (Heltec L76K, ver abajo) | VDD_3V3 · Ve_3V3 · GND | 3V3 · 3V3 · GND |
+| GPS (Heltec L76K, ver abajo) | RX_GPS · TX_GPS | D16 · D17 |
 | Botón zoom + | una pata a GND | D25 |
 | Botón zoom − | una pata a GND | D26 |
 | Botón OK | una pata a GND | D27 |
@@ -30,6 +30,26 @@ Alimenta solo por el USB del ordenador. La batería, el TP4056 y el MT3608 se qu
 | Resistencia de arriba (solo con batería) | entre D35 y el + de la batería | D35 |
 
 Los pulsadores de 12 × 12 tienen 4 patas unidas de dos en dos. Usa dos patas en **diagonal** y acertarás seguro.
+
+### GPS Heltec L76K
+
+Su conector tiene 8 pines. Con el módulo como en la foto de la tienda (chip arriba, conector abajo), de izquierda a derecha:
+
+| Pin | Nombre | Va a |
+| --- | --- | --- |
+| 1 | RST_GPS | sin conectar |
+| 2 | PPS | sin conectar |
+| 3 | WAKE_UP | sin conectar |
+| 4 | RX_GPS | D16 (por aquí **salen** los datos del GPS) |
+| 5 | TX_GPS | D17 |
+| 6 | VDD_3V3 | 3V3 |
+| 7 | Ve_3V3 | 3V3 |
+| 8 | GND | GND |
+
+- **Solo 3,3 V**: admite de 2,8 a 4,3 V. Nunca a VIN ni a 5V.
+- Los nombres RX_GPS y TX_GPS son desde el punto de vista de la placa de Heltec: el pin 4 es el que le manda los datos al ESP32. Si no llega nada, intercambia los cables de los pines 4 y 5: a 3,3 V no se rompe nada.
+- Si aun así no llega nada, conecta RST_GPS (pin 1) a 3V3, y después WAKE_UP (pin 3) a 3V3. El GPS se reinicia con RST a GND y se queda despierto con WAKE_UP a 3V3.
+- Nunca conectes PPS (pin 2) a 3V3 ni a GND: es una salida.
 
 Pon **siempre la resistencia de abajo** (D35 a GND), aunque no midas la batería: así el pin no queda al aire y da lecturas falsas. Como en esta prueba la batería va fuera, lo correcto es que salga «sin medir».
 
@@ -52,7 +72,7 @@ Formatéala en **FAT32** (32 GB o menos) y copia en la raíz el archivo `sd/prue
 | Pantalla en blanco o con rayas | — | Revisa los cables de la pantalla. Si siguen bien, en `lgfx_config.h` baja `cfg.freq_write` de 40000000 a 20000000: en protoboard los cables largos a veces no aguantan tanta velocidad |
 | SD | «OK» | «No detectada»: revisa los cables y que sea FAT32. El resto de pruebas sigue igual |
 | JPG (si copiaste `prueba.jpg`) | Ves la imagen 3 s y luego «dibujado» | «no se pudo dibujar»: vuelve a copiar `sd/prueba.jpg` |
-| GPS dentro de casa | Los caracteres («car.») suben | Si a los 5 s sale «Sin datos: revisa TX/RX»: comprueba que el LED del GPS está encendido (VCC y GND) y, si lo está, cruza TX y RX |
+| GPS dentro de casa | Los caracteres («car.») suben, cientos por segundo, aunque no haya satélites | Si a los 5 s sale «Sin datos: revisa TX/RX»: intercambia los cables de RX_GPS y TX_GPS (pines 4 y 5 del L76K). Si sigue igual, mira la sección del GPS L76K. Si sale «Sin posicion todavia» pero los caracteres casi no suben (uno cada mucho), es ruido del cable, no el GPS |
 | GPS junto a una ventana o fuera | Suben los satélites y sale «Posicion OK» con lat y lon | La primera vez puede tardar varios minutos a cielo abierto |
 | Botones | Cada pulsación suma 1, aunque lo mantengas | Si no suma, prueba otras dos patas del pulsador |
 | Batería | Sin batería (esta prueba): «sin medir». Con batería y las dos resistencias: voltios y % | Si sin batería marca voltios, falta la resistencia de abajo |
