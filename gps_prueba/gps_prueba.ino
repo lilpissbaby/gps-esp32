@@ -1,6 +1,7 @@
 // Programa de prueba del GPS portátil: comprueba pantalla, microSD, GPS, botones y batería
 // montados en la protoboard. Todo lo que ve la pantalla sale también por el Monitor Serie
-// a 115200 baudios.
+// a 115200 baudios. Al arrancar, el Monitor Serie muestra además una comprobación de cables:
+// cada pin de cada pieza con su pin del ESP32 y si llega bien. Escribe «c» para repetirla.
 //
 // Librerías (Gestor de librerías del IDE de Arduino): LovyanGFX y TinyGPSPlus.
 // Placa: "ESP32 Dev Module".
@@ -11,6 +12,7 @@
 #include "battery.h"
 #include "debouncer.h"
 #include "gpsdiag.h"
+#include "wiring.h"
 #include "pins.h"
 
 LGFX lcd;
@@ -21,17 +23,22 @@ struct Button {
   int pin;
   Debouncer debouncer;
   uint32_t count;
+  bool stuck;  // en la comprobación de cables estaba siempre pulsado
 };
 
 Button buttons[] = {
-    {"+", PIN_BTN_ZOOM_IN, Debouncer(30), 0},
-    {"-", PIN_BTN_ZOOM_OUT, Debouncer(30), 0},
-    {"OK", PIN_BTN_OK, Debouncer(30), 0},
-    {"<-", PIN_BTN_BACK, Debouncer(30), 0},
+    {"+", PIN_BTN_ZOOM_IN, Debouncer(30), 0, false},
+    {"-", PIN_BTN_ZOOM_OUT, Debouncer(30), 0, false},
+    {"OK", PIN_BTN_OK, Debouncer(30), 0, false},
+    {"<-", PIN_BTN_BACK, Debouncer(30), 0, false},
 };
 const char* lastButton = "ninguno";
 
 uint32_t gpsStartMs = 0;  // cuándo empezamos a escuchar al GPS
+
+// Resultado de la comprobación de cables
+Line wiringGpsRx = Line::Floating, wiringGpsTx = Line::Floating;
+uint32_t wiringBatteryMinMv = 0, wiringBatteryMaxMv = 0;
 
 enum class SdState { NotFound, WriteError, Ok };
 SdState sdState = SdState::NotFound;
@@ -185,12 +192,116 @@ void drawBattery() {
 }
 
 void logToSerial(uint32_t now) {
-  Serial.printf("t=%lus GPS car=%lu sat=%lu fix=%d lat=%.6f lon=%.6f | botones +%lu -%lu OK%lu <-%lu\n",
-                (unsigned long)(now / 1000), (unsigned long)gps.charsProcessed(),
+  // car/s: un GPS bien conectado manda cientos por segundo; frases: las que llegan completas
+  // y con la suma de control bien. Si hay caracteres pero 0 frases, llega basura o ruido.
+  static uint32_t lastChars = 0, lastMs = 0;
+  const uint32_t chars = gps.charsProcessed();
+  const uint32_t perSecond = now > lastMs ? (chars - lastChars) * 1000UL / (now - lastMs) : 0;
+  lastChars = chars;
+  lastMs = now;
+  Serial.printf("t=%lus GPS car=%lu (%lu/s) frases=%lu malas=%lu sat=%lu fix=%d lat=%.6f lon=%.6f | botones +%lu -%lu OK%lu <-%lu\n",
+                (unsigned long)(now / 1000), (unsigned long)chars, (unsigned long)perSecond,
+                (unsigned long)gps.passedChecksum(), (unsigned long)gps.failedChecksum(),
                 (unsigned long)(gps.satellites.isValid() ? gps.satellites.value() : 0),
                 gps.location.isValid(), gps.location.lat(), gps.location.lng(),
                 (unsigned long)buttons[0].count, (unsigned long)buttons[1].count,
                 (unsigned long)buttons[2].count, (unsigned long)buttons[3].count);
+}
+
+// ---------- Comprobación de cables ----------
+
+// ~1 s de lecturas con cada resistencia interna: el GPS manda datos una vez por segundo.
+const uint32_t PROBE_SAMPLES = 2000;
+
+Line probeLine(int pin) {
+  uint32_t highsUp = 0, highsDown = 0;
+  pinMode(pin, INPUT_PULLUP);
+  delay(2);
+  for (uint32_t i = 0; i < PROBE_SAMPLES; i++) {
+    highsUp += digitalRead(pin) == HIGH;
+    delayMicroseconds(500);
+  }
+  pinMode(pin, INPUT_PULLDOWN);
+  delay(2);
+  for (uint32_t i = 0; i < PROBE_SAMPLES; i++) {
+    highsDown += digitalRead(pin) == HIGH;
+    delayMicroseconds(500);
+  }
+  return classifyLine(highsUp, highsDown, PROBE_SAMPLES);
+}
+
+// Mide todo lo que se puede medir desde el ESP32. Tarda unos 5 s. El GPS no debe estar
+// escuchándose (Serial2 apagado), porque se usan sus pines.
+void probeWiring() {
+  wiringGpsRx = probeLine(PIN_GPS_RX);
+  wiringGpsTx = probeLine(PIN_GPS_TX);
+  for (auto& b : buttons) {
+    pinMode(b.pin, INPUT_PULLUP);
+    uint32_t lows = 0;
+    for (int i = 0; i < 200; i++) {
+      lows += digitalRead(b.pin) == LOW;
+      delay(1);
+    }
+    b.stuck = buttonStuck(lows, 200);
+  }
+  wiringBatteryMinMv = UINT32_MAX;
+  wiringBatteryMaxMv = 0;
+  for (int i = 0; i < 64; i++) {
+    const uint32_t mv = analogReadMilliVolts(PIN_BATTERY);
+    if (mv < wiringBatteryMinMv) wiringBatteryMinMv = mv;
+    if (mv > wiringBatteryMaxMv) wiringBatteryMaxMv = mv;
+  }
+}
+
+void printWiringReport() {
+  Serial.println("\n================ Comprobación de conexiones ================");
+
+  Serial.println("Pantalla   VCC->3V3  GND->GND  SCL->D18  SDA->D23  RST->D4  DC->D2  CS->D15");
+  Serial.println("  [?] No se puede medir desde el ESP32. Si al arrancar viste las 5 barras (ROJO,");
+  Serial.println("      VERDE, AZUL, BLANCO, NEGRO) y ahora lees la pantalla de prueba, sus 7 cables");
+  Serial.println("      están bien. En blanco: revisa SCL, SDA, CS, DC y RST. Negra: VCC, GND o RST.");
+
+  Serial.println("Lector SD  3v3->3V3  GND->GND  CLK->D18  MOSI->D23  MISO->D19  CS->D5");
+  switch (sdState) {
+    case SdState::Ok:
+      Serial.println("  [OK] Responde y escribe: sus 6 cables están bien.");
+      break;
+    case SdState::WriteError:
+      Serial.println("  [MAL] Responde pero no puede escribir: tarjeta llena, protegida o sin formato");
+      Serial.println("        FAT32. Los cables están bien.");
+      break;
+    case SdState::NotFound:
+      Serial.println("  [MAL] No responde: mete la tarjeta (FAT32, hasta el fondo) y revisa CS->D5,");
+      Serial.println("        MISO->D19, CLK->D18, MOSI->D23, 3V3 y GND.");
+      break;
+  }
+
+  Serial.printf("GPS        TX del GPS (pin 4 RX_GPS del L76K)->D%d   RX del GPS (pin 5 TX_GPS)->D%d\n",
+                PIN_GPS_RX, PIN_GPS_TX);
+  Serial.println("           VDD_3V3 y Ve_3V3 (pines 6 y 7)->3V3   GND (pin 8)->GND");
+  Serial.printf("  D%d ve: %s   D%d ve: %s\n", PIN_GPS_RX, lineName(wiringGpsRx), PIN_GPS_TX,
+                lineName(wiringGpsTx));
+  Serial.printf("  %s\n", gpsWiringAdvice(gpsWiring(wiringGpsRx, wiringGpsTx)));
+
+  for (auto& b : buttons) {
+    Serial.printf("Botón %-4s una pata->D%d, la otra (en diagonal)->GND\n", b.name, b.pin);
+    if (b.stuck) {
+      Serial.println("  [MAL] Siempre pulsado: tiene las dos patas del mismo lado o el cable va a GND.");
+      Serial.println("        Usa dos patas en diagonal.");
+    } else {
+      Serial.printf("  [OK?] Suelto. Púlsalo una vez y saldrá «Botón %s (D%d) pulsado: cable bien».\n",
+                    b.name, b.pin);
+    }
+  }
+
+  Serial.printf("Batería    punto medio del divisor->D%d, resistencia de abajo de D%d a GND\n",
+                PIN_BATTERY, PIN_BATTERY);
+  Serial.printf("  D%d marca entre %lu y %lu mV\n", PIN_BATTERY, (unsigned long)wiringBatteryMinMv,
+                (unsigned long)wiringBatteryMaxMv);
+  Serial.printf("  %s\n", batteryWiringAdvice(batteryWiring(wiringBatteryMinMv, wiringBatteryMaxMv)));
+
+  Serial.println("Escribe c en el Monitor Serie y pulsa Enter para repetir esta comprobación.");
+  Serial.println("============================================================\n");
 }
 
 // ---------- Arduino ----------
@@ -205,9 +316,10 @@ void setup() {
   lcd.init();
   lcd.setRotation(PANTALLA_ROTACION);
   showColorBars();
-  delay(3000);
+  probeWiring();  // unos 5 s, mientras se ven las barras
 
   testSd();
+  printWiringReport();
   Serial2.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
   gpsStartMs = millis();
 
@@ -221,12 +333,22 @@ void loop() {
 
   while (Serial2.available()) gps.encode(Serial2.read());
 
+  while (Serial.available()) {  // «c» en el Monitor Serie: repetir la comprobación de cables
+    const int c = Serial.read();
+    if (c == 'c' || c == 'C') {
+      Serial2.end();
+      probeWiring();
+      printWiringReport();
+      Serial2.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
+    }
+  }
+
   uint32_t now = millis();
   for (auto& b : buttons) {
     if (b.debouncer.update(digitalRead(b.pin) == LOW, now)) {
       b.count++;
       lastButton = b.name;
-      Serial.printf("Boton %s\n", b.name);
+      Serial.printf("Botón %s (D%d) pulsado: cable bien\n", b.name, b.pin);
     }
   }
 

@@ -15,8 +15,30 @@ uint32_t g_millis = 0;
 bool g_sdPresent = true;
 bool g_sdHasJpg = true;
 std::vector<std::string> g_drawn;
+int g_pinWire[40];
+uint8_t g_pinMode[40];
+uint32_t g_dataToggle = 0;
+bool g_adcFloating = false;
+uint32_t g_adcMv = 0;
 bool fs::FS::exists(const char*) { return g_sdHasJpg; }
 bool SDFS::begin(uint8_t, SPIClass&, uint32_t) { return g_sdPresent; }
+
+static bool said(const char* text) { return Serial.out.find(text) != std::string::npos; }
+
+// Protoboard "bien montada": botones sueltos, GPS mandando datos a D16, divisor sin batería.
+static void wireGoodBoard() {
+  for (int& w : g_pinWire) w = WIRE_FLOATING;
+  g_pinWire[PIN_GPS_RX] = WIRE_DATA;
+  g_pinWire[PIN_GPS_TX] = WIRE_HIGH;
+  g_adcFloating = false;
+  g_adcMv = 0;
+  g_sdPresent = true;
+}
+
+static void bootAndReport() {
+  Serial.out.clear();
+  setup();
+}
 
 static bool drew(const char* text) {
   return std::find(g_drawn.begin(), g_drawn.end(), text) != g_drawn.end();
@@ -28,6 +50,7 @@ void tearDown() {}
 // Con prueba.jpg en la SD el arranque tarda más de 5 s. Un GPS bien cableado aún no ha
 // mandado nada en ese momento y no debe salir el aviso de cables cruzados.
 void test_arranque_con_jpg_no_avisa_de_tx_rx() {
+  wireGoodBoard();
   g_millis = 0;
   g_sdHasJpg = true;
   setup();
@@ -45,9 +68,102 @@ void test_gps_mudo_avisa_a_los_5_s() {
   TEST_ASSERT_TRUE(drew("Sin datos: revisa TX/RX"));
 }
 
+// ---- Informe de cables en el Monitor Serie ----
+
+void test_informe_todo_bien() {
+  wireGoodBoard();
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("Comprobación de conexiones"));
+  TEST_ASSERT_TRUE(said("[OK] Llega señal del GPS a D16"));
+  TEST_ASSERT_TRUE(said("[OK] Responde"));                      // lector SD
+  TEST_ASSERT_TRUE(said("[OK] Resistencia de abajo puesta"));    // batería
+  TEST_ASSERT_TRUE(said("D25"));                                  // cada botón con su pin
+  TEST_ASSERT_FALSE(said("[MAL]"));
+}
+
+void test_informe_gps_cruzado() {
+  wireGoodBoard();
+  g_pinWire[PIN_GPS_RX] = WIRE_FLOATING;
+  g_pinWire[PIN_GPS_TX] = WIRE_DATA;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("cruzados"));
+}
+
+void test_informe_gps_dormido() {
+  wireGoodBoard();
+  g_pinWire[PIN_GPS_RX] = WIRE_HIGH;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("WAKE_UP"));
+}
+
+void test_informe_gps_sin_corriente() {
+  wireGoodBoard();
+  g_pinWire[PIN_GPS_RX] = WIRE_FLOATING;
+  g_pinWire[PIN_GPS_TX] = WIRE_FLOATING;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("el GPS no tiene corriente"));
+}
+
+void test_informe_boton_siempre_pulsado() {
+  wireGoodBoard();
+  g_pinWire[PIN_BTN_OK] = WIRE_LOW;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("Siempre pulsado"));
+}
+
+void test_informe_d35_al_aire() {
+  wireGoodBoard();
+  g_adcFloating = true;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("falta la resistencia de abajo"));
+}
+
+void test_informe_sd_no_responde() {
+  wireGoodBoard();
+  g_sdPresent = false;
+  bootAndReport();
+  TEST_ASSERT_TRUE(said("[MAL] No responde"));
+}
+
+// Escribiendo «c» en el Monitor Serie se repite la comprobación sin reiniciar.
+void test_repetir_comprobacion_con_c() {
+  wireGoodBoard();
+  bootAndReport();
+  g_pinWire[PIN_GPS_RX] = WIRE_FLOATING;
+  g_pinWire[PIN_GPS_TX] = WIRE_DATA;
+  Serial.out.clear();
+  Serial.rx.push_back('c');
+  Serial.rx.push_back('\n');
+  g_millis += 100;
+  loop();
+  TEST_ASSERT_TRUE(said("Comprobación de conexiones"));
+  TEST_ASSERT_TRUE(said("cruzados"));
+  TEST_ASSERT_TRUE(Serial2.open);  // y el GPS vuelve a escucharse
+}
+
+// Al pulsar un botón, el Monitor Serie confirma ese cable con su pin.
+void test_pulsar_boton_confirma_su_cable() {
+  wireGoodBoard();
+  bootAndReport();
+  Serial.out.clear();
+  g_pinWire[PIN_BTN_ZOOM_IN] = WIRE_LOW;
+  for (int i = 0; i < 4; i++) { g_millis += 20; loop(); }
+  g_pinWire[PIN_BTN_ZOOM_IN] = WIRE_FLOATING;
+  TEST_ASSERT_TRUE(said("(D25) pulsado: cable bien"));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_arranque_con_jpg_no_avisa_de_tx_rx);
   RUN_TEST(test_gps_mudo_avisa_a_los_5_s);
+  RUN_TEST(test_informe_todo_bien);
+  RUN_TEST(test_informe_gps_cruzado);
+  RUN_TEST(test_informe_gps_dormido);
+  RUN_TEST(test_informe_gps_sin_corriente);
+  RUN_TEST(test_informe_boton_siempre_pulsado);
+  RUN_TEST(test_informe_d35_al_aire);
+  RUN_TEST(test_informe_sd_no_responde);
+  RUN_TEST(test_repetir_comprobacion_con_c);
+  RUN_TEST(test_pulsar_boton_confirma_su_cable);
   return UNITY_END();
 }

@@ -64,7 +64,17 @@ Formatéala en **FAT32** (32 GB o menos) y copia en la raíz el archivo `sd/prue
 3. Pulsa **Subir**. Si se queda en «Connecting…», mantén pulsado el botón **BOOT** de la placa hasta que empiece a cargar. Si falla con «Wrong boot mode (0x13)», desconecta el cable DC (D2) mientras subes y vuelve a ponerlo después. Que el LED azul de la placa parpadee es normal: comparte pin con DC.
 4. Abre el Monitor Serie a 115200.
 
-## 5. Qué tienes que ver
+## 5. Comprobación de cables en el Monitor Serie
+
+Abre el Monitor Serie a 115200 **antes** de que termine de arrancar (o pulsa el botón EN de la placa con el Monitor abierto). Mientras salen las barras de colores, el ESP32 prueba los cables que puede medir y escribe un informe: cada pin de cada pieza con su pin del ESP32 y un veredicto.
+
+- **[OK]**: ese cable está bien. **[MAL]**: qué falla y qué hacer. **[?]**: no se puede medir desde el ESP32 (la pantalla: mírala). **[OK?]**: hay que confirmarlo a mano (los botones: al pulsar cada uno sale «Botón X (Dnn) pulsado: cable bien»).
+- **GPS**: el ESP32 lee D16 y D17 con sus resistencias internas y distingue si cada pin está al aire, a 3,3 V, a 0 V o recibiendo datos. Así sabe si el GPS no tiene corriente, si TX y RX están cruzados, si el cable de TX no llega o si el GPS tiene corriente pero está dormido.
+- **Batería**: mira si D35 baila (falta la resistencia de abajo).
+- Escribe **c** y pulsa Enter en el Monitor Serie para repetir la comprobación sin reiniciar, por ejemplo después de mover un cable.
+- Cada 2 s sale además una línea con el GPS: caracteres por segundo (cientos si está bien conectado), frases válidas y frases con errores.
+
+## 6. Qué tienes que ver
 
 | Paso | Bien | Si no |
 | --- | --- | --- |

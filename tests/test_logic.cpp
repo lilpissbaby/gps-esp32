@@ -4,6 +4,7 @@
 #include "battery.h"
 #include "debouncer.h"
 #include "gpsdiag.h"
+#include "wiring.h"
 
 void setUp() {}
 void tearDown() {}
@@ -49,6 +50,38 @@ void test_gps_sin_datos_tras_5s() { TEST_ASSERT_EQUAL(GpsState::NoData, gpsState
 void test_gps_sin_fix() { TEST_ASSERT_EQUAL(GpsState::NoFix, gpsState(1200, false, 60000)); }
 void test_gps_fix() { TEST_ASSERT_EQUAL(GpsState::Fix, gpsState(1200, true, 60000)); }
 
+// ---- Comprobación de cables ----
+// classifyLine(lecturas a HIGH con pull-up, lecturas a HIGH con pull-down, lecturas de cada)
+void test_linea_al_aire() { TEST_ASSERT_EQUAL(Line::Floating, classifyLine(1000, 0, 1000)); }
+void test_linea_al_aire_con_algo_de_ruido() { TEST_ASSERT_EQUAL(Line::Floating, classifyLine(1000, 20, 1000)); }
+void test_linea_a_3v3() { TEST_ASSERT_EQUAL(Line::High, classifyLine(1000, 1000, 1000)); }
+void test_linea_a_0v() { TEST_ASSERT_EQUAL(Line::Low, classifyLine(0, 0, 1000)); }
+void test_linea_con_datos() { TEST_ASSERT_EQUAL(Line::Active, classifyLine(850, 830, 1000)); }
+
+// gpsWiring(lo que ve D16 = RX del ESP32, lo que ve D17 = TX del ESP32)
+void test_gps_cable_bien() { TEST_ASSERT_EQUAL(GpsWiring::Ok, gpsWiring(Line::Active, Line::High)); }
+void test_gps_cruzado() { TEST_ASSERT_EQUAL(GpsWiring::Swapped, gpsWiring(Line::Floating, Line::Active)); }
+// Cruzado y con el RX del GPS tirando a 3,3 V: sigue siendo cruzado.
+void test_gps_cruzado_con_rx_alto() { TEST_ASSERT_EQUAL(GpsWiring::Swapped, gpsWiring(Line::High, Line::Active)); }
+void test_gps_dormido() { TEST_ASSERT_EQUAL(GpsWiring::Silent, gpsWiring(Line::High, Line::High)); }
+void test_gps_tx_suelto() { TEST_ASSERT_EQUAL(GpsWiring::NoTxSignal, gpsWiring(Line::Floating, Line::High)); }
+void test_gps_sin_corriente() { TEST_ASSERT_EQUAL(GpsWiring::NoPower, gpsWiring(Line::Floating, Line::Floating)); }
+void test_gps_sin_corriente_d17_a_0() { TEST_ASSERT_EQUAL(GpsWiring::NoPower, gpsWiring(Line::Floating, Line::Low)); }
+void test_gps_d16_a_0() { TEST_ASSERT_EQUAL(GpsWiring::RxLow, gpsWiring(Line::Low, Line::Floating)); }
+
+// batteryWiring(mínimo y máximo de muchas lecturas de D35, en mV)
+void test_bateria_resistencia_puesta_sin_bateria() { TEST_ASSERT_EQUAL(BatteryWiring::NoBattery, batteryWiring(0, 20)); }
+void test_bateria_conectada() { TEST_ASSERT_EQUAL(BatteryWiring::Battery, batteryWiring(1850, 1900)); }
+void test_bateria_lecturas_que_bailan() { TEST_ASSERT_EQUAL(BatteryWiring::Floating, batteryWiring(300, 1900)); }
+void test_bateria_valor_imposible() { TEST_ASSERT_EQUAL(BatteryWiring::Floating, batteryWiring(700, 760)); }
+void test_bateria_demasiado_alta() { TEST_ASSERT_EQUAL(BatteryWiring::TooHigh, batteryWiring(3000, 3100)); }
+
+// buttonStuck(lecturas a LOW con pull-up, lecturas)
+void test_boton_siempre_pulsado() { TEST_ASSERT_TRUE(buttonStuck(200, 200)); }
+void test_boton_casi_siempre_pulsado() { TEST_ASSERT_TRUE(buttonStuck(198, 200)); }
+void test_boton_suelto() { TEST_ASSERT_FALSE(buttonStuck(0, 200)); }
+void test_boton_pulsado_un_rato() { TEST_ASSERT_FALSE(buttonStuck(100, 200)); }
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_bateria_voltios);
@@ -66,5 +99,27 @@ int main() {
   RUN_TEST(test_gps_sin_datos_tras_5s);
   RUN_TEST(test_gps_sin_fix);
   RUN_TEST(test_gps_fix);
+  RUN_TEST(test_linea_al_aire);
+  RUN_TEST(test_linea_al_aire_con_algo_de_ruido);
+  RUN_TEST(test_linea_a_3v3);
+  RUN_TEST(test_linea_a_0v);
+  RUN_TEST(test_linea_con_datos);
+  RUN_TEST(test_gps_cable_bien);
+  RUN_TEST(test_gps_cruzado);
+  RUN_TEST(test_gps_cruzado_con_rx_alto);
+  RUN_TEST(test_gps_dormido);
+  RUN_TEST(test_gps_tx_suelto);
+  RUN_TEST(test_gps_sin_corriente);
+  RUN_TEST(test_gps_sin_corriente_d17_a_0);
+  RUN_TEST(test_gps_d16_a_0);
+  RUN_TEST(test_bateria_resistencia_puesta_sin_bateria);
+  RUN_TEST(test_bateria_conectada);
+  RUN_TEST(test_bateria_lecturas_que_bailan);
+  RUN_TEST(test_bateria_valor_imposible);
+  RUN_TEST(test_bateria_demasiado_alta);
+  RUN_TEST(test_boton_siempre_pulsado);
+  RUN_TEST(test_boton_casi_siempre_pulsado);
+  RUN_TEST(test_boton_suelto);
+  RUN_TEST(test_boton_pulsado_un_rato);
   return UNITY_END();
 }
