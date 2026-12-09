@@ -39,6 +39,7 @@ const char* lastButton = "ninguno";
 uint32_t gpsStartMs = 0;  // cuándo empezamos a escuchar al GPS
 BaudScanner gpsBaud(GPS_BAUDS, sizeof(GPS_BAUDS) / sizeof(GPS_BAUDS[0]), 2500);
 bool gpsBaudAnnounced = false;
+uint32_t charsAtCycleStart = 0;  // caracteres al empezar cada vuelta de velocidades
 uint8_t rawBytes[16];      // primeros bytes llegados desde la última línea del Monitor Serie
 size_t rawCount = 0;
 
@@ -338,6 +339,7 @@ void setup() {
   printWiringReport();
   gpsStartMs = millis();
   gpsBaudAnnounced = false;
+  charsAtCycleStart = gps.charsProcessed();
   gpsBaud.start(gpsStartMs, gps.passedChecksum(), gps.failedChecksum());
   Serial2.begin(gpsBaud.baud(), SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
@@ -372,9 +374,15 @@ void loop() {
     Serial.printf("GPS: a la velocidad anterior no llega ninguna frase válida; pruebo %lu baudios\n",
                   (unsigned long)gpsBaud.baud());
     if (gpsBaud.fullCycles() > cyclesBefore) {
-      Serial.println("GPS: ninguna velocidad funciona, así que el problema no es la velocidad: lo que");
-      Serial.println("     llega a D16 es ruido o una señal rota (mal contacto, soldadura, GND). Prueba a");
-      Serial.println("     quitar el cable de D16: si los car/s bajan a 0, la basura viene por ese cable.");
+      if (gps.charsProcessed() == charsAtCycleStart) {
+        Serial.println("GPS: en una vuelta entera no ha llegado nada a D16. Escribe c para ver el informe");
+        Serial.println("     de cables: puede que TX y RX estén cruzados o que el GPS no tenga corriente.");
+      } else {
+        Serial.println("GPS: ninguna velocidad funciona, así que el problema no es la velocidad: lo que");
+        Serial.println("     llega a D16 es ruido o una señal rota (mal contacto, soldadura, GND). Prueba a");
+        Serial.println("     quitar el cable de D16: si los car/s bajan a 0, la basura viene por ese cable.");
+      }
+      charsAtCycleStart = gps.charsProcessed();
     }
   }
   if (gpsBaud.locked() && !gpsBaudAnnounced) {

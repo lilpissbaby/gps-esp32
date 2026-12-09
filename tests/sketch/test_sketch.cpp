@@ -20,7 +20,7 @@ uint8_t g_pinMode[40];
 uint32_t g_dataToggle = 0;
 bool g_adcFloating = false;
 uint32_t g_adcMv = 0;
-uint32_t g_gpsSentences = 0, g_gpsFailed = 0;
+uint32_t g_gpsSentences = 0, g_gpsFailed = 0, g_gpsChars = 0;
 bool fs::FS::exists(const char*) { return g_sdHasJpg; }
 bool SDFS::begin(uint8_t, SPIClass&, uint32_t) { return g_sdPresent; }
 
@@ -36,6 +36,7 @@ static void wireGoodBoard() {
   g_sdPresent = true;
   g_gpsSentences = 0;
   g_gpsFailed = 0;
+  g_gpsChars = 0;
   Serial2.rx.clear();
 }
 
@@ -226,8 +227,22 @@ void test_avisa_si_ninguna_velocidad_funciona() {
   wireGoodBoard();
   bootAndReport();
   Serial.out.clear();
-  for (int i = 0; i < 7; i++) { g_millis += 2600; loop(); }
+  for (int i = 0; i < 7; i++) {
+    g_gpsChars += 2000;  // llega basura
+    g_millis += 2600;
+    loop();
+  }
   TEST_ASSERT_TRUE(said("ninguna velocidad funciona"));
+}
+
+// Si en una vuelta entera no llega ni un carácter, no es ruido: no llega nada a D16.
+void test_avisa_si_no_llega_nada() {
+  wireGoodBoard();
+  bootAndReport();
+  Serial.out.clear();
+  for (int i = 0; i < 7; i++) { g_millis += 2600; loop(); }
+  TEST_ASSERT_TRUE(said("no ha llegado nada a D16"));
+  TEST_ASSERT_FALSE(said("ruido"));
 }
 
 // Tras la comprobación, los pines del GPS quedan con pull-up, como un puerto serie en reposo
@@ -258,6 +273,7 @@ int main() {
   RUN_TEST(test_muestra_los_bytes_que_llegan);
   RUN_TEST(test_no_se_engana_con_basura);
   RUN_TEST(test_avisa_si_ninguna_velocidad_funciona);
+  RUN_TEST(test_avisa_si_no_llega_nada);
   RUN_TEST(test_pines_del_gps_quedan_con_pull_up);
   return UNITY_END();
 }
