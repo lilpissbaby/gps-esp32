@@ -293,7 +293,7 @@ void printWiringReport() {
       break;
   }
 
-  Serial.printf("GPS        TX del GPS (pin 4 RX_GPS del L76K)->D%d   RX del GPS (pin 5 TX_GPS)->D%d\n",
+  Serial.printf("GPS        TX del GPS (pin 5 TX_GPS del L76K)->D%d   RX del GPS (pin 4 RX_GPS)->D%d\n",
                 PIN_GPS_RX, PIN_GPS_TX);
   Serial.println("           VDD_3V3 y Ve_3V3 (pines 6 y 7)->3V3   GND (pin 8)->GND");
   Serial.printf("  D%d ve: %s   D%d ve: %s\n", PIN_GPS_RX, lineName(wiringGpsRx), PIN_GPS_TX,

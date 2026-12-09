@@ -21,7 +21,7 @@ Alimenta solo por el USB del ordenador. La batería, el TP4056 y el MT3608 se qu
 | Lector SD | CLK · MOSI | D18 · D23 (los mismos que la pantalla) |
 | Lector SD | MISO · CS | D19 · D5 |
 | GPS (Heltec L76K, ver abajo) | VDD_3V3 · Ve_3V3 · GND | 3V3 · 3V3 · GND |
-| GPS (Heltec L76K, ver abajo) | RX_GPS · TX_GPS | D16 · D17 (la velocidad se detecta sola) |
+| GPS (Heltec L76K, ver abajo) | TX_GPS · RX_GPS | D16 · D17 (la velocidad se detecta sola) |
 | Botón zoom + | una pata a GND | D25 |
 | Botón zoom − | una pata a GND | D26 |
 | Botón OK | una pata a GND | D27 |
@@ -40,14 +40,15 @@ Su conector tiene 8 pines. Con el módulo como en la foto de la tienda (chip arr
 | 1 | RST_GPS | sin conectar |
 | 2 | PPS | sin conectar |
 | 3 | WAKE_UP | sin conectar |
-| 4 | RX_GPS | D16 (por aquí **salen** los datos del GPS) |
-| 5 | TX_GPS | D17 |
+| 4 | RX_GPS | D17 |
+| 5 | TX_GPS | D16 (por aquí **salen** los datos del GPS) |
 | 6 | VDD_3V3 | 3V3 |
 | 7 | Ve_3V3 | 3V3 |
 | 8 | GND | GND |
 
 - **Solo 3,3 V**: admite de 2,8 a 4,3 V. Nunca a VIN ni a 5V.
-- Los nombres RX_GPS y TX_GPS son desde el punto de vista de la placa de Heltec: el pin 4 es el que le manda los datos al ESP32. Si no llega nada, intercambia los cables de los pines 4 y 5: a 3,3 V no se rompe nada.
+- Los nombres RX_GPS y TX_GPS son desde el punto de vista del GPS: el pin 5 (TX_GPS) es el que le manda los datos al ESP32 (comprobado en la protoboard). Si el informe dice que están cruzados, intercambia los cables de los pines 4 y 5: a 3,3 V no se rompe nada, pero no lo dejes así mucho rato.
+- Para la primera posición necesita cielo abierto y unos minutos: sin pila de respaldo, cada vez que se apaga empieza de cero. En el Monitor Serie, «sat» son los satélites que usa para la posición, así que vale 0 hasta que la tiene.
 - Si aun así no llega nada, conecta RST_GPS (pin 1) a 3V3, y después WAKE_UP (pin 3) a 3V3. El GPS se reinicia con RST a GND y se queda despierto con WAKE_UP a 3V3.
 - Nunca conectes PPS (pin 2) a 3V3 ni a GND: es una salida.
 

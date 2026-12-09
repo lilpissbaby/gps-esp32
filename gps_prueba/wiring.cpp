@@ -43,7 +43,7 @@ const char* gpsWiringAdvice(GpsWiring verdict) {
              "dormido o reiniciándose. En el L76K conecta WAKE_UP (pin 3) y RST_GPS (pin 1) a "
              "3V3. (También pasaría si el cable de D16 fuera a 3V3 por error.)";
     case GpsWiring::NoTxSignal:
-      return "[MAL] D16 está al aire: el cable del TX del GPS (pin 4 RX_GPS del L76K) no llega a "
+      return "[MAL] D16 está al aire: el cable del TX del GPS (pin 5 TX_GPS del L76K) no llega a "
              "D16. En D17 sí hay tensión, así que el GPS tiene corriente.";
     case GpsWiring::NoPower:
       return "[MAL] Ni D16 ni D17 ven tensión: el GPS no tiene corriente (revisa 3V3 y GND: "
