@@ -95,15 +95,74 @@ Abre el Monitor Serie a 115200 **antes** de que termine de arrancar (o pulsa el 
 - **Placa perforada:** abre [`placa/esquema.html`](placa/esquema.html) en el navegador. Es el plano agujero a agujero, por delante y por detrás, con los 13 pasos de soldadura. Sale de `placa/plan.py`.
 - **Carcasa:** en [`carcasa/`](carcasa/) están las dos fundas v2 (compacta y robusta) para el L76K, con sus STL e imágenes.
 
+## 8. El firmware del GPS
+
+El programa definitivo está en `gps/`. Ábrelo con `gps/gps.ino`, con las mismas librerías y la misma placa que la prueba, y súbelo.
+
+### La tarjeta
+
+| Carpeta | Qué es |
+| --- | --- |
+| `MAP/` | Los mapas. Se hacen en el PC con [`tools/mapas.py`](tools/MAPAS.md). |
+| `GPS/RUTAS/` | Copia aquí los `.gpx` que quieras seguir (Wikiloc, Komoot...). |
+| `GPS/RECORRIDOS/` | Tus recorridos: `2026-12-09_1630.gpx`, con la hora de España. |
+| `GPS/puntos.gpx` | Tus puntos. |
+| `GPS/ajustes.txt` | Los ajustes; también se pueden cambiar en el PC. |
+
+Las carpetas de `GPS/` se crean solas. Los GPX se escriben siempre cerrados, así que valen aunque se apague de golpe.
+
+### Botones
+
+| Botón | Corto | Largo |
+| --- | --- | --- |
+| **+** / **−** | Zoom en el mapa; subir y bajar en los menús | Repite |
+| **OK** | Menú; elegir | Guardar un punto donde estás |
+| **<** | Pasar de pantalla: mapa → datos → satélites (→ Ir a) | Volver al mapa |
+
+![Pantallas del GPS](docs/capturas/pantallas.png)
+
+*Capturas del simulador, con un mapa inventado para las pruebas.*
+
+### Menú
+
+- Grabar recorrido y parar la grabación.
+- Marcar un punto aquí.
+- Ir a un punto: una flecha y la distancia. No hay brújula, así que la flecha sabe hacia dónde vas cuando andas; parado, apunta respecto al norte.
+- Seguir una ruta: la ruta sale en rosa en el mapa, con lo que falta y si te sales de ella.
+- Marcar casa aquí.
+- Ajustes: zona privada, aviso de salto, cada cuánto se graba, girar la pantalla y el huso horario (Península o Canarias).
+
+### Protecciones
+
+- **Radios:** WiFi y Bluetooth apagados desde que arranca.
+- **Salto imposible:** si la posición salta más rápido de lo normal (300 km/h, ajustable), sale un aviso rojo, no se graba y el mapa no se mueve. Si el salto se repite 5 veces seguidas y cuadra, se acepta como bueno.
+- **Zona privada:** con la casa marcada, no se graba nada a menos de 500 m (ajustable). En la barra pone «PRIV».
+
+![Avisos](docs/capturas/avisos.png)
+
+### Pendiente de probar en el aparato
+
+- Aquí no se ha podido compilar para el ESP32. Se ha comprobado en el PC: la lógica con pruebas, y el programa entero en un simulador con TinyGPS++ de verdad y la pantalla y la SD imitadas. Si al compilar sale algún error, pásamelo.
+- Las pantallas de datos y satélites se repintan cada segundo; puede notarse un parpadeo.
+- El L76K tarda unos 30 s en encontrar posición cada vez que se enciende, al aire libre.
+
 ## Para desarrolladores
 
 Tests en el PC (lógica, sketch completo con imitaciones de las librerías, e imagen de la SD):
 
 ```bash
 git clone --depth 1 https://github.com/ThrowTheSwitch/Unity.git ../vendor/Unity   # una vez
+git clone --depth 1 https://github.com/mikalhart/TinyGPSPlus.git ../vendor/TinyGPSPlus   # una vez
 pip install "pillow>=10.1"                                                       # una vez
 make -C tests
 ```
+
+`make -C tests` también pasa:
+- las pruebas de la lógica del firmware (`tests/test_gps.cpp`);
+- las de las fuentes y los mapas;
+- el simulador (`tests/sim/`), que da un paseo con el firmware de verdad y deja una captura de cada pantalla en `tests/build/capturas/`.
+
+Las fuentes con acentos se regeneran con `python3 tools/fuentes.py`.
 
 Para volver a generar la imagen de prueba: `python tools/make_test_jpg.py sd`.
 
