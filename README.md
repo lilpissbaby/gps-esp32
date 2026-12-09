@@ -90,6 +90,11 @@ Abre el Monitor Serie a 115200 **antes** de que termine de arrancar (o pulsa el 
 | Botones | Cada pulsación suma 1, aunque lo mantengas | Si no suma, prueba otras dos patas del pulsador |
 | Batería | Sin batería (esta prueba): «sin medir». Con batería y las dos resistencias: voltios y % | Si sin batería marca voltios, falta la resistencia de abajo |
 
+## 7. Pasar a la placa perforada y a la carcasa
+
+- **Placa perforada:** abre [`placa/esquema.html`](placa/esquema.html) en el navegador. Es el plano agujero a agujero, por delante y por detrás, con los 13 pasos de soldadura. Sale de `placa/plan.py`.
+- **Carcasa:** en [`carcasa/`](carcasa/) están las dos fundas v2 (compacta y robusta) para el L76K, con sus STL e imágenes.
+
 ## Para desarrolladores
 
 Tests en el PC (lógica, sketch completo con imitaciones de las librerías, e imagen de la SD):
@@ -101,3 +106,13 @@ make -C tests
 ```
 
 Para volver a generar la imagen de prueba: `python tools/make_test_jpg.py sd`.
+
+Placa perforada y carcasa (Python):
+
+```bash
+pip install manifold3d trimesh pillow numpy                       # una vez
+python3 -m unittest discover -s placa -p "test_*.py"              # conexiones de la placa contra pins.h
+python3 -m unittest discover -s carcasa -p "test_*.py"            # encaje, unión y tornillos
+python3 placa/build_html.py                                       # esquema interactivo
+python3 carcasa/carcasa.py carcasa/stl && python3 carcasa/vistas.py carcasa/img
+```

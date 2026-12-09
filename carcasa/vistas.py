@@ -1,4 +1,4 @@
-"""Genera las imágenes de las tres carcasas: 3/4 delantera, 3/4 trasera y corte con las piezas."""
+"""Genera las imágenes de las carcasas: 3/4 delantera, 3/4 trasera, corte con las piezas y detalle de la unión."""
 import sys
 from pathlib import Path
 
@@ -8,17 +8,18 @@ import carcasa as cz
 from render import label, render
 
 COLORS = {
-    "compacta": ((62, 66, 74), (78, 82, 90)),
-    "robusta": ((88, 96, 70), (72, 79, 58)),
-    "ergonomica": ((52, 88, 112), (66, 102, 126)),
+    "compacta": ((62, 66, 74), (96, 102, 112)),
+    "robusta": ((88, 96, 70), (120, 130, 96)),
 }
 CAP = (232, 122, 44)
 PIECE = {
-    "placa perforada": (60, 150, 80), "pantalla (placa)": (30, 30, 34), "pantalla (cristal)": (20, 22, 26),
-    "pantalla (pines)": (190, 170, 60), "ESP32": (35, 35, 40), "ESP32 USB-C": (180, 180, 185),
-    "batería 803040": (200, 200, 205), "GPS M10 (28x28x8)": (220, 150, 90), "TP4056": (40, 90, 170),
-    "TP4056 USB-C": (180, 180, 185), "lector SD": (40, 70, 160), "MT3608": (40, 110, 190),
-    "interruptor": (30, 30, 30),
+    "placa perforada": (60, 150, 80), "soldaduras y cables de delante": (200, 200, 190),
+    "pantalla (placa)": (30, 30, 34), "pantalla (cristal)": (20, 22, 26),
+    "pantalla (tira)": (190, 170, 60), "gotas de la pantalla": (200, 200, 190),
+    "ESP32": (35, 35, 40), "ESP32 USB-C": (180, 180, 185),
+    "batería 803040": (200, 200, 205), "GPS L76K": (220, 150, 90), "cable del GPS": (230, 200, 80),
+    "TP4056": (40, 90, 170), "TP4056 USB-C": (180, 180, 185), "lector SD": (40, 70, 160),
+    "MT3608": (40, 110, 190), "interruptor": (30, 30, 30),
 }
 
 
@@ -29,7 +30,7 @@ def mesh(m, color):
 
 def screen():
     W = cz.WINDOW
-    z = cz.PERF_Z1 + 7.1
+    z = cz.GLASS_Z1
     return cz.box(-15.3, 15.3, W["cy"] - 20.4, W["cy"] + 20.4, z + 0.02, z + 0.12)
 
 
@@ -70,6 +71,14 @@ def main(out):
         for col, im in enumerate(ims):
             sheet.paste(im.resize((tile, tile), Image.LANCZOS), (col * tile, row * tile))
     sheet.save(out / "comparativa.png")
+
+    # detalle de la unión a media madera: una rodaja de la pared izquierda de la compacta
+    v = cz.VARIANTS[0]
+    front, back, _ = cz.build(v)
+    cut = cz.box(-25, -15, 58, 61, -4, 13)
+    turn = lambda m: (m ^ cut).rotate((-90, 0, 0))          # la rodaja de canto: z hacia arriba
+    im = render([mesh(turn(front), (62, 66, 74)), mesh(turn(back), CAP)], (0.35, 0.25, 1.0), size=700, margin=0.2)
+    label(im, "Unión a media madera", "pared izquierda cortada: frente en gris, tapa en naranja").save(out / "union.png")
 
 
 if __name__ == "__main__":

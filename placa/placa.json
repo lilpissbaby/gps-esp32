@@ -1,0 +1,1511 @@
+{
+ "cols": "ABCDEFGHIJKLMN",
+ "rows": 39,
+ "pitch": 2.54,
+ "y_row1": 2.27,
+ "board": {
+  "x0": -19.52,
+  "x1": 16.98,
+  "y0": 1.0,
+  "y1": 100.51
+ },
+ "notches": [
+  "A1",
+  "A2",
+  "A3",
+  "B1",
+  "B2",
+  "B3",
+  "N1",
+  "N2",
+  "N3"
+ ],
+ "esp32": {
+  "x": [
+   -14.25,
+   14.25
+  ],
+  "y": [
+   -0.3099999999999987,
+   53.19
+  ]
+ },
+ "battery": {
+  "x": [
+   -14.6,
+   14.6
+  ],
+  "y": [
+   53.8,
+   94.3
+  ]
+ },
+ "display": {
+  "y": [
+   38.53999999999999,
+   101.53999999999999
+  ],
+  "w": 37.0,
+  "glass_y": [
+   44.13999999999999,
+   95.94
+  ]
+ },
+ "buttons": [
+  {
+   "name": "+",
+   "center": [
+    -7.62,
+    28.939999999999998
+   ],
+   "size": 12.0,
+   "legs": [
+    "D9",
+    "F9",
+    "D14",
+    "F14"
+   ],
+   "gnd": "F9",
+   "sig": "D14"
+  },
+  {
+   "name": "-",
+   "center": [
+    7.62,
+    28.939999999999998
+   ],
+   "size": 12.0,
+   "legs": [
+    "J9",
+    "L9",
+    "J14",
+    "L14"
+   ],
+   "gnd": "J9",
+   "sig": "L14"
+  },
+  {
+   "name": "OK",
+   "center": [
+    -7.62,
+    13.7
+   ],
+   "size": 12.0,
+   "legs": [
+    "D3",
+    "F3",
+    "D8",
+    "F8"
+   ],
+   "gnd": "F3",
+   "sig": "D8"
+  },
+  {
+   "name": "<",
+   "center": [
+    7.62,
+    13.7
+   ],
+   "size": 12.0,
+   "legs": [
+    "J3",
+    "L3",
+    "J8",
+    "L8"
+   ],
+   "gnd": "J3",
+   "sig": "L8"
+  }
+ ],
+ "parts": [
+  {
+   "part": "esp32",
+   "pin": "3V3",
+   "hole": "C4"
+  },
+  {
+   "part": "esp32",
+   "pin": "GND",
+   "hole": "C5"
+  },
+  {
+   "part": "esp32",
+   "pin": "D15",
+   "hole": "C6"
+  },
+  {
+   "part": "esp32",
+   "pin": "D2",
+   "hole": "C7"
+  },
+  {
+   "part": "esp32",
+   "pin": "D4",
+   "hole": "C8"
+  },
+  {
+   "part": "esp32",
+   "pin": "D16 (RX2)",
+   "hole": "C9"
+  },
+  {
+   "part": "esp32",
+   "pin": "D17 (TX2)",
+   "hole": "C10"
+  },
+  {
+   "part": "esp32",
+   "pin": "D5",
+   "hole": "C11"
+  },
+  {
+   "part": "esp32",
+   "pin": "D18",
+   "hole": "C12"
+  },
+  {
+   "part": "esp32",
+   "pin": "D19",
+   "hole": "C13"
+  },
+  {
+   "part": "esp32",
+   "pin": "D21",
+   "hole": "C14"
+  },
+  {
+   "part": "esp32",
+   "pin": "RX0",
+   "hole": "C15"
+  },
+  {
+   "part": "esp32",
+   "pin": "TX0",
+   "hole": "C16"
+  },
+  {
+   "part": "esp32",
+   "pin": "D22",
+   "hole": "C17"
+  },
+  {
+   "part": "esp32",
+   "pin": "D23",
+   "hole": "C18"
+  },
+  {
+   "part": "esp32",
+   "pin": "VIN",
+   "hole": "M4"
+  },
+  {
+   "part": "esp32",
+   "pin": "GND",
+   "hole": "M5"
+  },
+  {
+   "part": "esp32",
+   "pin": "D13",
+   "hole": "M6"
+  },
+  {
+   "part": "esp32",
+   "pin": "D12",
+   "hole": "M7"
+  },
+  {
+   "part": "esp32",
+   "pin": "D14",
+   "hole": "M8"
+  },
+  {
+   "part": "esp32",
+   "pin": "D27",
+   "hole": "M9"
+  },
+  {
+   "part": "esp32",
+   "pin": "D26",
+   "hole": "M10"
+  },
+  {
+   "part": "esp32",
+   "pin": "D25",
+   "hole": "M11"
+  },
+  {
+   "part": "esp32",
+   "pin": "D33",
+   "hole": "M12"
+  },
+  {
+   "part": "esp32",
+   "pin": "D32",
+   "hole": "M13"
+  },
+  {
+   "part": "esp32",
+   "pin": "D35",
+   "hole": "M14"
+  },
+  {
+   "part": "esp32",
+   "pin": "D34",
+   "hole": "M15"
+  },
+  {
+   "part": "esp32",
+   "pin": "VN",
+   "hole": "M16"
+  },
+  {
+   "part": "esp32",
+   "pin": "VP",
+   "hole": "M17"
+  },
+  {
+   "part": "esp32",
+   "pin": "EN",
+   "hole": "M18"
+  },
+  {
+   "part": "pantalla",
+   "pin": "GND",
+   "hole": "E39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "VCC",
+   "hole": "F39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "SCL",
+   "hole": "G39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "SDA",
+   "hole": "H39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "RST",
+   "hole": "I39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "DC",
+   "hole": "J39"
+  },
+  {
+   "part": "pantalla",
+   "pin": "CS",
+   "hole": "K39"
+  },
+  {
+   "part": "boton+",
+   "pin": "libre",
+   "hole": "D9"
+  },
+  {
+   "part": "boton+",
+   "pin": "GND",
+   "hole": "F9"
+  },
+  {
+   "part": "boton+",
+   "pin": "señal",
+   "hole": "D14"
+  },
+  {
+   "part": "boton+",
+   "pin": "libre",
+   "hole": "F14"
+  },
+  {
+   "part": "boton-",
+   "pin": "GND",
+   "hole": "J9"
+  },
+  {
+   "part": "boton-",
+   "pin": "libre",
+   "hole": "L9"
+  },
+  {
+   "part": "boton-",
+   "pin": "libre",
+   "hole": "J14"
+  },
+  {
+   "part": "boton-",
+   "pin": "señal",
+   "hole": "L14"
+  },
+  {
+   "part": "botonOK",
+   "pin": "libre",
+   "hole": "D3"
+  },
+  {
+   "part": "botonOK",
+   "pin": "GND",
+   "hole": "F3"
+  },
+  {
+   "part": "botonOK",
+   "pin": "señal",
+   "hole": "D8"
+  },
+  {
+   "part": "botonOK",
+   "pin": "libre",
+   "hole": "F8"
+  },
+  {
+   "part": "boton<",
+   "pin": "GND",
+   "hole": "J3"
+  },
+  {
+   "part": "boton<",
+   "pin": "libre",
+   "hole": "L3"
+  },
+  {
+   "part": "boton<",
+   "pin": "libre",
+   "hole": "J8"
+  },
+  {
+   "part": "boton<",
+   "pin": "señal",
+   "hole": "L8"
+  }
+ ],
+ "bridges": [
+  {
+   "a": "A4",
+   "b": "C4",
+   "net": "3V3",
+   "why": "Entrada de 3,3 V (SD y GPS) al 3V3 del ESP32"
+  },
+  {
+   "a": "A5",
+   "b": "C5",
+   "net": "GND",
+   "why": "Entrada de GND (SD y GPS) al GND del ESP32"
+  },
+  {
+   "a": "B6",
+   "b": "C6",
+   "net": "D15",
+   "why": "CS de la pantalla a D15"
+  },
+  {
+   "a": "B7",
+   "b": "C7",
+   "net": "D2",
+   "why": "DC de la pantalla a D2"
+  },
+  {
+   "a": "B8",
+   "b": "C8",
+   "net": "D4",
+   "why": "RST de la pantalla a D4"
+  },
+  {
+   "a": "A9",
+   "b": "C9",
+   "net": "D16",
+   "why": "Datos del GPS a D16 (RX2)"
+  },
+  {
+   "a": "A10",
+   "b": "C10",
+   "net": "D17",
+   "why": "D17 (TX2) al GPS"
+  },
+  {
+   "a": "A11",
+   "b": "C11",
+   "net": "D5",
+   "why": "CS de la SD a D5"
+  },
+  {
+   "a": "A12",
+   "b": "C12",
+   "net": "D18",
+   "why": "Reloj SPI (SD y pantalla) a D18"
+  },
+  {
+   "a": "A13",
+   "b": "C13",
+   "net": "D19",
+   "why": "MISO de la SD a D19"
+  },
+  {
+   "a": "A18",
+   "b": "C18",
+   "net": "D23",
+   "why": "MOSI SPI (SD y pantalla) a D23"
+  },
+  {
+   "a": "N4",
+   "b": "M4",
+   "net": "VIN",
+   "why": "5 V del MT3608 a VIN"
+  },
+  {
+   "a": "N5",
+   "b": "M5",
+   "net": "GND",
+   "why": "GND del MT3608 al GND del ESP32"
+  },
+  {
+   "a": "N9",
+   "b": "M9",
+   "net": "D27",
+   "why": "Botón OK a D27"
+  },
+  {
+   "a": "N10",
+   "b": "M10",
+   "net": "D26",
+   "why": "Botón − a D26"
+  },
+  {
+   "a": "N11",
+   "b": "M11",
+   "net": "D25",
+   "why": "Botón + a D25"
+  },
+  {
+   "a": "N12",
+   "b": "M12",
+   "net": "D33",
+   "why": "Botón ← a D33"
+  },
+  {
+   "a": "N14",
+   "b": "M14",
+   "net": "D35",
+   "why": "Medida de la batería a D35"
+  },
+  {
+   "a": "C5",
+   "b": "H5",
+   "net": "GND",
+   "why": "GND del ESP32 al pasillo central"
+  },
+  {
+   "a": "C2",
+   "b": "C4",
+   "net": "3V3",
+   "why": "3,3 V hacia abajo"
+  },
+  {
+   "a": "C2",
+   "b": "E2",
+   "net": "3V3",
+   "why": "3,3 V para la pantalla"
+  },
+  {
+   "a": "H3",
+   "b": "H10",
+   "net": "GND",
+   "why": "GND por el pasillo entre los botones"
+  },
+  {
+   "a": "F3",
+   "b": "J3",
+   "net": "GND",
+   "why": "GND de los botones OK y ←"
+  },
+  {
+   "a": "F9",
+   "b": "J9",
+   "net": "GND",
+   "why": "GND de los botones + y −"
+  },
+  {
+   "a": "D8",
+   "b": "E8",
+   "net": "D27",
+   "why": "Señal del botón OK"
+  },
+  {
+   "a": "K8",
+   "b": "L8",
+   "net": "D33",
+   "why": "Señal del botón ←"
+  },
+  {
+   "a": "D14",
+   "b": "E14",
+   "net": "D25",
+   "why": "Señal del botón +"
+  },
+  {
+   "a": "K14",
+   "b": "L14",
+   "net": "D26",
+   "why": "Señal del botón −"
+  }
+ ],
+ "back_bridges": [
+  {
+   "a": "E38",
+   "b": "E39",
+   "net": "GND",
+   "why": "GND de la pantalla"
+  },
+  {
+   "a": "F38",
+   "b": "F39",
+   "net": "VCC",
+   "why": "VCC de la pantalla"
+  },
+  {
+   "a": "G38",
+   "b": "G39",
+   "net": "SCL",
+   "why": "SCL de la pantalla"
+  },
+  {
+   "a": "H38",
+   "b": "H39",
+   "net": "SDA",
+   "why": "SDA de la pantalla"
+  },
+  {
+   "a": "I38",
+   "b": "I39",
+   "net": "RST",
+   "why": "RST de la pantalla"
+  },
+  {
+   "a": "J38",
+   "b": "J39",
+   "net": "DC",
+   "why": "DC de la pantalla"
+  },
+  {
+   "a": "K38",
+   "b": "K39",
+   "net": "CS",
+   "why": "CS de la pantalla"
+  }
+ ],
+ "wires": [
+  {
+   "a": "E8",
+   "b": "N9",
+   "net": "D27",
+   "why": "Botón OK a D27",
+   "route": [
+    [
+     -7.62,
+     20.05
+    ],
+    [
+     -7.62,
+     21.6
+    ],
+    [
+     15.24,
+     21.6
+    ],
+    [
+     15.24,
+     22.59
+    ]
+   ]
+  },
+  {
+   "a": "K8",
+   "b": "N12",
+   "net": "D33",
+   "why": "Botón ← a D33",
+   "route": [
+    [
+     7.62,
+     20.05
+    ],
+    [
+     7.62,
+     21.0
+    ],
+    [
+     16.2,
+     21.0
+    ],
+    [
+     16.2,
+     30.21
+    ],
+    [
+     15.24,
+     30.21
+    ]
+   ]
+  },
+  {
+   "a": "E14",
+   "b": "N11",
+   "net": "D25",
+   "why": "Botón + a D25",
+   "route": [
+    [
+     -7.62,
+     35.290000000000006
+    ],
+    [
+     -7.62,
+     36.9
+    ],
+    [
+     14.5,
+     36.9
+    ],
+    [
+     14.5,
+     27.669999999999998
+    ],
+    [
+     15.24,
+     27.669999999999998
+    ]
+   ]
+  },
+  {
+   "a": "K14",
+   "b": "N10",
+   "net": "D26",
+   "why": "Botón − a D26",
+   "route": [
+    [
+     7.62,
+     35.290000000000006
+    ],
+    [
+     7.62,
+     36.3
+    ],
+    [
+     14.1,
+     36.3
+    ],
+    [
+     14.1,
+     25.13
+    ],
+    [
+     15.24,
+     25.13
+    ]
+   ]
+  },
+  {
+   "a": "E38",
+   "b": "H10",
+   "net": "GND",
+   "why": "GND de la pantalla",
+   "route": [
+    [
+     -7.62,
+     96.25
+    ],
+    [
+     -7.62,
+     94.6
+    ],
+    [
+     -0.8,
+     94.6
+    ],
+    [
+     -0.8,
+     25.13
+    ],
+    [
+     0.0,
+     25.13
+    ]
+   ]
+  },
+  {
+   "a": "F38",
+   "b": "E2",
+   "net": "3V3",
+   "why": "VCC de la pantalla",
+   "route": [
+    [
+     -5.08,
+     96.25
+    ],
+    [
+     -5.08,
+     95.2
+    ],
+    [
+     0.9,
+     95.2
+    ],
+    [
+     0.9,
+     3.4
+    ],
+    [
+     -7.62,
+     3.4
+    ],
+    [
+     -7.62,
+     4.8100000000000005
+    ]
+   ]
+  },
+  {
+   "a": "G38",
+   "b": "B12",
+   "net": "D18",
+   "why": "SCL de la pantalla a D18",
+   "route": [
+    [
+     -2.54,
+     96.25
+    ],
+    [
+     -2.54,
+     94.0
+    ],
+    [
+     -16.3,
+     94.0
+    ],
+    [
+     -16.3,
+     30.21
+    ],
+    [
+     -15.24,
+     30.21
+    ]
+   ]
+  },
+  {
+   "a": "H38",
+   "b": "B18",
+   "net": "D23",
+   "why": "SDA de la pantalla a D23",
+   "route": [
+    [
+     0.0,
+     96.25
+    ],
+    [
+     0.0,
+     93.4
+    ],
+    [
+     -14.1,
+     93.4
+    ],
+    [
+     -14.1,
+     45.45
+    ],
+    [
+     -15.24,
+     45.45
+    ]
+   ]
+  },
+  {
+   "a": "I38",
+   "b": "B8",
+   "net": "D4",
+   "why": "RST de la pantalla a D4",
+   "route": [
+    [
+     2.54,
+     96.25
+    ],
+    [
+     2.54,
+     92.8
+    ],
+    [
+     -16.7,
+     92.8
+    ],
+    [
+     -16.7,
+     20.05
+    ],
+    [
+     -15.24,
+     20.05
+    ]
+   ]
+  },
+  {
+   "a": "J38",
+   "b": "B7",
+   "net": "D2",
+   "why": "DC de la pantalla a D2",
+   "route": [
+    [
+     5.08,
+     96.25
+    ],
+    [
+     5.08,
+     92.2
+    ],
+    [
+     -18.9,
+     92.2
+    ],
+    [
+     -18.9,
+     17.51
+    ],
+    [
+     -15.24,
+     17.51
+    ]
+   ]
+  },
+  {
+   "a": "K38",
+   "b": "B6",
+   "net": "D15",
+   "why": "CS de la pantalla a D15",
+   "route": [
+    [
+     7.62,
+     96.25
+    ],
+    [
+     7.62,
+     91.6
+    ],
+    [
+     -19.2,
+     91.6
+    ],
+    [
+     -19.2,
+     14.969999999999999
+    ],
+    [
+     -15.24,
+     14.969999999999999
+    ]
+   ]
+  }
+ ],
+ "offboard": [
+  {
+   "part": "sd",
+   "pin": "3V3",
+   "hole": "A4",
+   "note": ""
+  },
+  {
+   "part": "sd",
+   "pin": "GND",
+   "hole": "A5",
+   "note": ""
+  },
+  {
+   "part": "sd",
+   "pin": "CS",
+   "hole": "A11",
+   "note": ""
+  },
+  {
+   "part": "sd",
+   "pin": "CLK",
+   "hole": "A12",
+   "note": ""
+  },
+  {
+   "part": "sd",
+   "pin": "MISO",
+   "hole": "A13",
+   "note": ""
+  },
+  {
+   "part": "sd",
+   "pin": "MOSI",
+   "hole": "A18",
+   "note": ""
+  },
+  {
+   "part": "gps",
+   "pin": "VDD_3V3",
+   "hole": "B4",
+   "note": "blanco"
+  },
+  {
+   "part": "gps",
+   "pin": "Ve_3V3",
+   "hole": "B4",
+   "note": "naranja"
+  },
+  {
+   "part": "gps",
+   "pin": "GND",
+   "hole": "B5",
+   "note": "marrón"
+  },
+  {
+   "part": "gps",
+   "pin": "TX_GPS",
+   "hole": "A9",
+   "note": "azul"
+  },
+  {
+   "part": "gps",
+   "pin": "RX_GPS",
+   "hole": "A10",
+   "note": "verde"
+  },
+  {
+   "part": "mt3608",
+   "pin": "OUT+",
+   "hole": "N4",
+   "note": ""
+  },
+  {
+   "part": "mt3608",
+   "pin": "OUT-",
+   "hole": "N5",
+   "note": ""
+  },
+  {
+   "part": "divisor",
+   "pin": "medio",
+   "hole": "N14",
+   "note": "punto medio de las dos resistencias"
+  }
+ ],
+ "nets": {
+  "N11": "D25",
+  "H7": "GND",
+  "A4": "3V3",
+  "G39": "D18",
+  "M4": "5V (VIN)",
+  "A11": "D5",
+  "B5": "GND",
+  "B8": "D4",
+  "E2": "3V3",
+  "C14": "D21",
+  "A13": "D19",
+  "B7": "D2",
+  "C3": "3V3",
+  "J38": "D2",
+  "M5": "GND",
+  "C4": "3V3",
+  "C7": "D2",
+  "B11": "D5",
+  "H39": "D23",
+  "J3": "GND",
+  "H4": "GND",
+  "C5": "GND",
+  "C15": "RX0",
+  "K39": "D15",
+  "B6": "D15",
+  "F14": "GND",
+  "C9": "D16",
+  "M18": "EN",
+  "A5": "GND",
+  "C11": "D5",
+  "N9": "D27",
+  "H6": "GND",
+  "D8": "D27",
+  "J14": "GND",
+  "F3": "GND",
+  "B9": "D16",
+  "H5": "GND",
+  "N12": "D33",
+  "G38": "D18",
+  "I9": "GND",
+  "M16": "VN",
+  "D5": "GND",
+  "C10": "D17",
+  "D9": "D25",
+  "L9": "D26",
+  "G9": "GND",
+  "E39": "GND",
+  "N14": "D35",
+  "K14": "D26",
+  "M13": "D32",
+  "A10": "D17",
+  "J9": "GND",
+  "E8": "D27",
+  "C8": "D4",
+  "H38": "D23",
+  "M6": "D13",
+  "I39": "D4",
+  "L14": "D26",
+  "M10": "D26",
+  "J39": "D2",
+  "F39": "3V3",
+  "L8": "D33",
+  "F9": "GND",
+  "G5": "GND",
+  "C6": "D15",
+  "B12": "D18",
+  "M14": "D35",
+  "G3": "GND",
+  "H10": "GND",
+  "D14": "D25",
+  "M12": "D33",
+  "I3": "GND",
+  "B10": "D17",
+  "E38": "GND",
+  "C18": "D23",
+  "N10": "D26",
+  "C13": "D19",
+  "B4": "3V3",
+  "E5": "GND",
+  "M17": "VP",
+  "C12": "D18",
+  "J8": "GND",
+  "H9": "GND",
+  "M8": "D14",
+  "D3": "D27",
+  "H8": "GND",
+  "M9": "D27",
+  "D2": "3V3",
+  "M7": "D12",
+  "M11": "D25",
+  "K8": "D33",
+  "B13": "D19",
+  "A9": "D16",
+  "N5": "GND",
+  "H3": "GND",
+  "B18": "D23",
+  "L3": "D33",
+  "F5": "GND",
+  "C17": "D22",
+  "E14": "D25",
+  "K38": "D15",
+  "A18": "D23",
+  "N4": "5V (VIN)",
+  "F38": "3V3",
+  "I38": "D4",
+  "A12": "D18",
+  "M15": "D34",
+  "F8": "GND",
+  "C2": "3V3",
+  "C16": "TX0"
+ },
+ "steps": [
+  {
+   "title": "Prepara la placa",
+   "side": "delante",
+   "text": "Corta la placa a 14 × 39 agujeros (A-N, 1-39). Recorta las esquinas de abajo: A1-B3 a la izquierda y N1-N3 a la derecha; ahí van los tornillos. Pruébala en la carcasa antes de soldar nada.",
+   "holes": [
+    "A1",
+    "A2",
+    "A3",
+    "B1",
+    "B2",
+    "B3",
+    "N1",
+    "N2",
+    "N3"
+   ]
+  },
+  {
+   "title": "ESP32 por detrás",
+   "side": "detrás",
+   "text": "Mete el ESP32 por detrás, con el USB-C hacia abajo y el chip mirando hacia ti (hacia la tapa). Sus patas entran por las columnas C y M, filas 4 a 18. Suelda las 30 patas por delante y córtalas a ras: los botones van encima.",
+   "holes": [
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "M10",
+    "M11",
+    "M12",
+    "M13",
+    "M14",
+    "M15",
+    "M16",
+    "M17",
+    "M18",
+    "M4",
+    "M5",
+    "M6",
+    "M7",
+    "M8",
+    "M9"
+   ]
+  },
+  {
+   "title": "Puentes de la izquierda",
+   "side": "delante",
+   "text": "Hilo desnudo (vale una pata de resistencia sobrante), bien pegado a la placa y soldado en cada agujero por el que pasa. Son las entradas de la SD, el GPS y la pantalla hasta las patas del ESP32.",
+   "bridges": [
+    [
+     "A4",
+     "C4"
+    ],
+    [
+     "A5",
+     "C5"
+    ],
+    [
+     "B6",
+     "C6"
+    ],
+    [
+     "B7",
+     "C7"
+    ],
+    [
+     "B8",
+     "C8"
+    ],
+    [
+     "A9",
+     "C9"
+    ],
+    [
+     "A10",
+     "C10"
+    ],
+    [
+     "A11",
+     "C11"
+    ],
+    [
+     "A12",
+     "C12"
+    ],
+    [
+     "A13",
+     "C13"
+    ],
+    [
+     "A18",
+     "C18"
+    ]
+   ]
+  },
+  {
+   "title": "Puentes de la derecha",
+   "side": "delante",
+   "text": "Igual, en la columna N: la alimentación (N4 y N5), la medida de la batería (N14) y los cuatro botones (N9-N12).",
+   "bridges": [
+    [
+     "N4",
+     "M4"
+    ],
+    [
+     "N5",
+     "M5"
+    ],
+    [
+     "N9",
+     "M9"
+    ],
+    [
+     "N10",
+     "M10"
+    ],
+    [
+     "N11",
+     "M11"
+    ],
+    [
+     "N12",
+     "M12"
+    ],
+    [
+     "N14",
+     "M14"
+    ]
+   ]
+  },
+  {
+   "title": "GND y 3,3 V de abajo",
+   "side": "delante",
+   "text": "Antes de los botones, porque C5-H5 queda debajo del botón OK: muy plano. La «I» de GND sube por el pasillo central (H3-H10). El 3,3 V baja por C2-C4 y llega a E2, donde se conectará la pantalla.",
+   "bridges": [
+    [
+     "C5",
+     "H5"
+    ],
+    [
+     "C2",
+     "C4"
+    ],
+    [
+     "C2",
+     "E2"
+    ],
+    [
+     "H3",
+     "H10"
+    ]
+   ]
+  },
+  {
+   "title": "Botones",
+   "side": "delante",
+   "text": "Pon debajo una tira de cartón de 1,5 mm para que queden levantados, encájalos (las patas separadas 12,7 mm van en vertical) y suelda las 16 patas. Después, los puentes cortos: GND en las patas que dan al pasillo y cada pata de señal con el agujero de al lado.",
+   "bridges": [
+    [
+     "F3",
+     "J3"
+    ],
+    [
+     "F9",
+     "J9"
+    ],
+    [
+     "D8",
+     "E8"
+    ],
+    [
+     "K8",
+     "L8"
+    ],
+    [
+     "D14",
+     "E14"
+    ],
+    [
+     "K14",
+     "L14"
+    ]
+   ],
+   "holes": [
+    "D14",
+    "D3",
+    "D8",
+    "D9",
+    "F14",
+    "F3",
+    "F8",
+    "F9",
+    "J14",
+    "J3",
+    "J8",
+    "J9",
+    "L14",
+    "L3",
+    "L8",
+    "L9"
+   ]
+  },
+  {
+   "title": "Cables de los botones",
+   "side": "delante",
+   "text": "Cable fino con funda. Pasan entre las dos filas de botones o por encima de los de arriba, y bajan por la derecha; ninguno por debajo de un botón.",
+   "wires": [
+    [
+     "E8",
+     "N9"
+    ],
+    [
+     "K8",
+     "N12"
+    ],
+    [
+     "E14",
+     "N11"
+    ],
+    [
+     "K14",
+     "N10"
+    ]
+   ]
+  },
+  {
+   "title": "Cables de la pantalla",
+   "side": "delante",
+   "text": "Antes de poner la pantalla. Cada cable sale de la fila 38 (justo debajo de la tira de la pantalla): cinco bajan por la izquierda y GND y VCC por el pasillo central. Suelda el extremo de abajo y deja que el de la fila 38 asome por detrás.",
+   "wires": [
+    [
+     "E38",
+     "H10"
+    ],
+    [
+     "F38",
+     "E2"
+    ],
+    [
+     "G38",
+     "B12"
+    ],
+    [
+     "H38",
+     "B18"
+    ],
+    [
+     "I38",
+     "B8"
+    ],
+    [
+     "J38",
+     "B7"
+    ],
+    [
+     "K38",
+     "B6"
+    ]
+   ]
+  },
+  {
+   "title": "Colas para la SD y el GPS",
+   "side": "detrás",
+   "text": "Antes de la pantalla, porque A18 queda debajo de ella. Mete los cables por detrás, suéldalos por delante junto a su puente y deja 5-6 cm de cola. Los dos de 3,3 V del GPS (blanco y naranja) van trenzados en B4.",
+   "offboard": [
+    [
+     "sd",
+     "3V3"
+    ],
+    [
+     "sd",
+     "GND"
+    ],
+    [
+     "sd",
+     "CS"
+    ],
+    [
+     "sd",
+     "CLK"
+    ],
+    [
+     "sd",
+     "MISO"
+    ],
+    [
+     "sd",
+     "MOSI"
+    ],
+    [
+     "gps",
+     "VDD_3V3"
+    ],
+    [
+     "gps",
+     "Ve_3V3"
+    ],
+    [
+     "gps",
+     "GND"
+    ],
+    [
+     "gps",
+     "TX_GPS"
+    ],
+    [
+     "gps",
+     "RX_GPS"
+    ]
+   ]
+  },
+  {
+   "title": "Pantalla",
+   "side": "detrás",
+   "text": "Mete la tira de la pantalla en E39-K39 desde delante. Por detrás, une cada pata con el cable que asoma justo debajo con una gota de estaño, y corta todo a ras: ahí detrás va la batería.",
+   "bridges": [
+    [
+     "E38",
+     "E39"
+    ],
+    [
+     "F38",
+     "F39"
+    ],
+    [
+     "G38",
+     "G39"
+    ],
+    [
+     "H38",
+     "H39"
+    ],
+    [
+     "I38",
+     "I39"
+    ],
+    [
+     "J38",
+     "J39"
+    ],
+    [
+     "K38",
+     "K39"
+    ]
+   ],
+   "holes": [
+    "E39",
+    "F39",
+    "G39",
+    "H39",
+    "I39",
+    "J39",
+    "K39"
+   ]
+  },
+  {
+   "title": "Comprueba con el polímetro",
+   "side": "delante",
+   "text": "Sin nada enchufado, en modo continuidad: 3V3 (C4) con GND (C5) no debe pitar, ni VIN (M4) con GND. Cada botón: pita entre su cable y GND solo al pulsarlo.",
+   "holes": [
+    "C4",
+    "C5",
+    "M4",
+    "M5"
+   ]
+  },
+  {
+   "title": "Elevador MT3608 y divisor",
+   "side": "detrás",
+   "text": "Ajusta antes el MT3608 a 5,0 V con su tornillito, conectado a la batería y sin la placa. Luego OUT+ a N4 y OUT− a N5. El divisor va fuera de la placa: 100 kΩ desde la salida del interruptor hasta el punto medio, y 100 kΩ desde el punto medio a GND; el punto medio, con funda termorretráctil, a N14.",
+   "offboard": [
+    [
+     "mt3608",
+     "OUT+"
+    ],
+    [
+     "mt3608",
+     "OUT-"
+    ],
+    [
+     "divisor",
+     "medio"
+    ]
+   ]
+  },
+  {
+   "title": "Primera prueba",
+   "side": "delante",
+   "text": "Primero solo por USB, con la batería desconectada. Abre el Monitor Serie con gps_prueba: el informe de conexiones tiene que salir todo bien.",
+   "holes": []
+  }
+ ]
+}

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placa del GPS</title>
+<meta name="claude:search" content="Esquema interactivo de una placa perforada para un GPS con ESP32: cada agujero, puente y cable, por delante y por detrás. Tocas un agujero y se ilumina todo lo que está unido a él, o sigues los pasos de soldadura uno a uno y los marcas como hechos. Parece una hoja de montaje de electrónica sobre una placa verde con pistas plateadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an assembly sheet for one evening at the soldering iron
+   IDEA the perfboard itself, drawn like a manufacturer's assembly drawing
+   PICTURE the board front and back at full height; tap a hole and its net lights up
+   COLOUR white page, solder-mask green #1e5b37 board, tin pads, real wire colours per net
+   TYPE Barlow Condensed (silkscreen) + Barlow
+   LAYOUT laptop: front | back | steps panel; phone: title, board with Delante/Detrás, step bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1411);--ink:light-dark(#111714,#e6ede9);--mute:light-dark(#56635c,#9caaa2);--line:light-dark(#dde3df,#26312b);--panel:light-dark(#f3f6f4,#151d19);--pcb:#1e5b37;--pcb2:#174a2c;--tin:#cdd3d7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--pcb);color:#eef5f0;padding-block:18px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:6px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,4vw,44px)}
+.top p{margin:.4em 0 0;max-width:64ch;color:#cfe3d6}
+.ctrls{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.seg{display:inline-flex;background:var(--pcb2);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#cfe3d6;padding:9px 18px;border-radius:999px;min-height:40px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:#eef5f0;color:var(--pcb)}
+.chk{display:inline-flex;align-items:center;gap:7px;min-height:40px;cursor:pointer;color:#e3efe7}
+.chk input{width:18px;height:18px;accent-color:#eef5f0}
+@media(min-width:1000px){.seg.side{display:none}}
+</style>
+<header class="band top"><div class="wrap"><div>
+<h1>Placa del GPS, agujero a agujero</h1>
+<p>Toca un agujero y se ilumina todo lo que va unido a él. O sigue los pasos: cada uno marca en la placa lo que toca soldar.</p></div>
+<div class="ctrls">
+<div class="seg side" role="group" aria-label="Cara de la placa"><button id="v-front" aria-pressed="true">Delante</button><button id="v-back" aria-pressed="false">Detrás</button></div>
+<label class="chk"><input type="checkbox" id="l-btn" checked> Botones</label>
+<label class="chk"><input type="checkbox" id="l-disp"> Pantalla puesta</label>
+</div>
+</div></header>
+
+<style>
+.work{display:grid;gap:16px 20px;grid-template-columns:minmax(0,1fr);padding-top:20px;align-items:start}
+@media(min-width:1000px){.work{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,380px);grid-template-areas:"f b now" "f b steps" "f b legend";grid-template-rows:auto auto 1fr}#f-front{grid-area:f}#f-back{grid-area:b}#now{grid-area:now}#c-steps{grid-area:steps}#c-legend{grid-area:legend}}
+.board{margin:0}
+.board h2{font-size:24px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.board h2 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.board svg{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+@media(min-width:1000px){.board svg{height:max(640px,calc(100svh - 190px));max-height:1100px}.board{position:sticky;top:8px}}
+@media(max-width:999px){.board.hide{display:none}}
+svg text{font-family:"Barlow Condensed",sans-serif;font-weight:600}
+.lbl{fill:#d7e8dd;font-size:2px}
+.axis{fill:var(--mute);font-size:2px}
+.pad{fill:var(--tin)}
+.hol{fill:#0a1d12}
+.dim{opacity:.2}
+.ring{fill:none;stroke:#fff;stroke-width:.45}
+.ring2{fill:none;stroke:#111;stroke-width:.25}
+</style>
+<main class="band wrap work" style="padding-top:20px">
+<figure class="board" id="f-front"><h2>Delante <small>cara de la pantalla y los botones</small></h2><svg id="s-front" role="img" aria-label="Placa vista por delante"></svg></figure>
+<figure class="board hide" id="f-back"><h2>Detrás <small>cara del ESP32 y la batería</small></h2><svg id="s-back" role="img" aria-label="Placa vista por detrás"></svg></figure>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{font-size:24px}
+.card p{margin:.5em 0}
+.kicker{color:var(--mute);font-size:14px;margin:0 0 4px}
+.items{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:15px}
+.items li{display:flex;gap:8px;align-items:center}
+.sw{flex:none;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.35)}
+.nav{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--pcb);border-color:var(--pcb);color:#fff}
+.btn:focus-visible,.go:focus-visible,.seg button:focus-visible{outline:3px solid #f5c400;outline-offset:2px}
+.x{margin-left:auto;border:0;background:none;font-size:22px;min-width:44px;min-height:44px;cursor:pointer;color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li{display:flex;align-items:center;gap:4px;border-radius:10px}
+.steps li.cur{background:var(--pcb);color:#fff}
+.go{flex:1;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:9px 8px;min-height:44px;cursor:pointer;border-radius:10px}
+.go b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:14px}
+.cur .go b{background:#fff;color:var(--pcb)}
+.ok .go span{text-decoration:line-through;opacity:.6}
+.tick{display:flex;align-items:center;gap:6px;font-size:14px;padding-right:10px;min-height:44px;cursor:pointer}
+.tick input{width:18px;height:18px;accent-color:var(--pcb)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px 4px 6px;font-size:14px;cursor:pointer;min-height:34px}
+.chip[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+@media(max-width:999px){#now{position:sticky;bottom:0;z-index:2;max-height:36svh;overflow:auto;padding:12px 14px;box-shadow:0 -8px 24px rgba(0,0,0,.18)}#now h3{font-size:21px}#now p{font-size:15px;margin:.3em 0}#now .nav{margin-top:6px}}
+</style>
+<section class="card" id="now" aria-live="polite"></section>
+<section class="card" id="c-steps"><h3>Pasos</h3><p class="kicker" id="progress"></p><ol class="steps" id="steps"></ol></section>
+<section class="card" id="c-legend"><h3>Redes</h3><p class="kicker">Cada color es una conexión. Tócalo para verla entera.</p><div class="legend" id="legend"></div></section>
+</main>
+
+<style>
+.off{border-top:1px solid var(--line)}
+.off h2{font-size:clamp(30px,4vw,42px);margin-bottom:6px}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:18px 0 8px;align-items:stretch}
+.st{position:relative;border:2px solid var(--pcb);border-radius:12px;padding:12px;margin-right:22px;background:var(--bg)}
+.st:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:22px;border-top:3px solid var(--pcb)}
+.st h3{font-size:22px}
+.st p{margin:.3em 0 0;font-size:14px;color:var(--mute)}
+.st .v{font:700 18px "Barlow Condensed",sans-serif;color:var(--ink)}
+.tap{margin:4px 0 18px;padding:12px 14px;border-left:4px solid #a0522d;background:var(--panel);border-radius:0 10px 10px 0;max-width:780px}
+@media(max-width:760px){.chain{grid-template-columns:minmax(0,1fr)}.st{margin:0 0 18px}.st:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-20px;width:0;height:16px;border-top:0;border-left:3px solid var(--pcb)}}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.h{font:700 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.mat{margin:0;padding-left:1.1em}
+.mat li{margin:.25em 0}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font:400 14px Barlow,sans-serif}}
+</style>
+<section class="band off"><div class="wrap">
+<h2>Fuera de la placa</h2>
+<p>La alimentación va en la capa de abajo de la carcasa y llega a la placa por la derecha. El GPS y la SD llegan por la izquierda.</p>
+<div class="chain">
+<div class="st"><h3>Batería</h3><p>803040 · 39,9 × 29,2 × 8,1 mm</p><p class="v">3,0–4,2 V</p></div>
+<div class="st"><h3>TP4056</h3><p>Carga por USB-C. Batería a B+ y B−</p><p class="v">OUT+ / OUT−</p></div>
+<div class="st"><h3>Interruptor</h3><p>OUT+ a la pata del centro; una de las de los lados al MT3608</p><p class="v">BAT_SW</p></div>
+<div class="st"><h3>MT3608</h3><p>Ajústalo a 5,0 V antes de unirlo a la placa. OUT− del TP4056 a su VIN−</p><p class="v">5,0 V</p></div>
+<div class="st"><h3>Placa</h3><p>OUT+ a N4 (VIN), OUT− a N5 (GND)</p><p class="v">VIN del ESP32</p></div>
+</div>
+<p class="tap"><b>Divisor de la batería.</b> De la salida del interruptor sale una resistencia de 100 kΩ hasta un punto medio; de ahí, otra de 100 kΩ a GND (OUT− del TP4056). El punto medio va a N14 y llega a D35. Así el ESP32 lee la mitad de la tensión de la batería.</p>
+<div class="cols">
+<div><h3 style="font-size:26px;margin-bottom:8px">Cables que entran por detrás</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Pieza</th><th>Pata</th><th>Cable</th><th>Agujero</th><th>Llega a</th></tr></thead><tbody id="offrows"></tbody></table></div></div>
+<div><h3 style="font-size:26px;margin-bottom:8px">Material</h3>
+<ul class="mat">
+<li>Hilo desnudo para los puentes: patas de resistencia o hilo rígido de 0,5 mm, unos 40 cm.</li>
+<li>Cable fino con funda: el de wire-wrap de 30 AWG es el ideal (cabe por los pasillos); el de 26 AWG vale, pero abulta más.</li>
+<li>Dos resistencias de 100 kΩ y funda termorretráctil fina.</li>
+<li>Una tira de cartón de 1,5 mm para levantar los botones mientras los sueldas.</li>
+<li>Polímetro con modo continuidad.</li>
+</ul>
+<p class="foot">La tira de la pantalla está sacada de tu foto (por detrás pone CS DC RST SDA SCL VCC GND). Este esquema sale de <code>placa/plan.py</code>; sus pruebas comprueban que cada conexión coincide con <code>pins.h</code>, que no hay cortos y que ningún cable pasa por debajo de un botón.</p>
+</div>
+</div>
+</div></section>
+
+<script id="data" type="application/json">{"cols":"ABCDEFGHIJKLMN","rows":39,"pitch":2.54,"y_row1":2.27,"board":{"x0":-19.52,"x1":16.98,"y0":1.0,"y1":100.51},"notches":["A1","A2","A3","B1","B2","B3","N1","N2","N3"],"esp32":{"x":[-14.25,14.25],"y":[-0.3099999999999987,53.19]},"battery":{"x":[-14.6,14.6],"y":[53.8,94.3]},"display":{"y":[38.53999999999999,101.53999999999999],"w":37.0,"glass_y":[44.13999999999999,95.94]},"buttons":[{"name":"+","center":[-7.62,28.939999999999998],"size":12.0,"legs":["D9","F9","D14","F14"],"gnd":"F9","sig":"D14"},{"name":"-","center":[7.62,28.939999999999998],"size":12.0,"legs":["J9","L9","J14","L14"],"gnd":"J9","sig":"L14"},{"name":"OK","center":[-7.62,13.7],"size":12.0,"legs":["D3","F3","D8","F8"],"gnd":"F3","sig":"D8"},{"name":"<","center":[7.62,13.7],"size":12.0,"legs":["J3","L3","J8","L8"],"gnd":"J3","sig":"L8"}],"parts":[{"part":"esp32","pin":"3V3","hole":"C4"},{"part":"esp32","pin":"GND","hole":"C5"},{"part":"esp32","pin":"D15","hole":"C6"},{"part":"esp32","pin":"D2","hole":"C7"},{"part":"esp32","pin":"D4","hole":"C8"},{"part":"esp32","pin":"D16 (RX2)","hole":"C9"},{"part":"esp32","pin":"D17 (TX2)","hole":"C10"},{"part":"esp32","pin":"D5","hole":"C11"},{"part":"esp32","pin":"D18","hole":"C12"},{"part":"esp32","pin":"D19","hole":"C13"},{"part":"esp32","pin":"D21","hole":"C14"},{"part":"esp32","pin":"RX0","hole":"C15"},{"part":"esp32","pin":"TX0","hole":"C16"},{"part":"esp32","pin":"D22","hole":"C17"},{"part":"esp32","pin":"D23","hole":"C18"},{"part":"esp32","pin":"VIN","hole":"M4"},{"part":"esp32","pin":"GND","hole":"M5"},{"part":"esp32","pin":"D13","hole":"M6"},{"part":"esp32","pin":"D12","hole":"M7"},{"part":"esp32","pin":"D14","hole":"M8"},{"part":"esp32","pin":"D27","hole":"M9"},{"part":"esp32","pin":"D26","hole":"M10"},{"part":"esp32","pin":"D25","hole":"M11"},{"part":"esp32","pin":"D33","hole":"M12"},{"part":"esp32","pin":"D32","hole":"M13"},{"part":"esp32","pin":"D35","hole":"M14"},{"part":"esp32","pin":"D34","hole":"M15"},{"part":"esp32","pin":"VN","hole":"M16"},{"part":"esp32","pin":"VP","hole":"M17"},{"part":"esp32","pin":"EN","hole":"M18"},{"part":"pantalla","pin":"GND","hole":"E39"},{"part":"pantalla","pin":"VCC","hole":"F39"},{"part":"pantalla","pin":"SCL","hole":"G39"},{"part":"pantalla","pin":"SDA","hole":"H39"},{"part":"pantalla","pin":"RST","hole":"I39"},{"part":"pantalla","pin":"DC","hole":"J39"},{"part":"pantalla","pin":"CS","hole":"K39"},{"part":"boton+","pin":"libre","hole":"D9"},{"part":"boton+","pin":"GND","hole":"F9"},{"part":"boton+","pin":"señal","hole":"D14"},{"part":"boton+","pin":"libre","hole":"F14"},{"part":"boton-","pin":"GND","hole":"J9"},{"part":"boton-","pin":"libre","hole":"L9"},{"part":"boton-","pin":"libre","hole":"J14"},{"part":"boton-","pin":"señal","hole":"L14"},{"part":"botonOK","pin":"libre","hole":"D3"},{"part":"botonOK","pin":"GND","hole":"F3"},{"part":"botonOK","pin":"señal","hole":"D8"},{"part":"botonOK","pin":"libre","hole":"F8"},{"part":"boton<","pin":"GND","hole":"J3"},{"part":"boton<","pin":"libre","hole":"L3"},{"part":"boton<","pin":"libre","hole":"J8"},{"part":"boton<","pin":"señal","hole":"L8"}],"bridges":[{"a":"A4","b":"C4","net":"3V3","why":"Entrada de 3,3 V (SD y GPS) al 3V3 del ESP32"},{"a":"A5","b":"C5","net":"GND","why":"Entrada de GND (SD y GPS) al GND del ESP32"},{"a":"B6","b":"C6","net":"D15","why":"CS de la pantalla a D15"},{"a":"B7","b":"C7","net":"D2","why":"DC de la pantalla a D2"},{"a":"B8","b":"C8","net":"D4","why":"RST de la pantalla a D4"},{"a":"A9","b":"C9","net":"D16","why":"Datos del GPS a D16 (RX2)"},{"a":"A10","b":"C10","net":"D17","why":"D17 (TX2) al GPS"},{"a":"A11","b":"C11","net":"D5","why":"CS de la SD a D5"},{"a":"A12","b":"C12","net":"D18","why":"Reloj SPI (SD y pantalla) a D18"},{"a":"A13","b":"C13","net":"D19","why":"MISO de la SD a D19"},{"a":"A18","b":"C18","net":"D23","why":"MOSI SPI (SD y pantalla) a D23"},{"a":"N4","b":"M4","net":"VIN","why":"5 V del MT3608 a VIN"},{"a":"N5","b":"M5","net":"GND","why":"GND del MT3608 al GND del ESP32"},{"a":"N9","b":"M9","net":"D27","why":"Botón OK a D27"},{"a":"N10","b":"M10","net":"D26","why":"Botón − a D26"},{"a":"N11","b":"M11","net":"D25","why":"Botón + a D25"},{"a":"N12","b":"M12","net":"D33","why":"Botón ← a D33"},{"a":"N14","b":"M14","net":"D35","why":"Medida de la batería a D35"},{"a":"C5","b":"H5","net":"GND","why":"GND del ESP32 al pasillo central"},{"a":"C2","b":"C4","net":"3V3","why":"3,3 V hacia abajo"},{"a":"C2","b":"E2","net":"3V3","why":"3,3 V para la pantalla"},{"a":"H3","b":"H10","net":"GND","why":"GND por el pasillo entre los botones"},{"a":"F3","b":"J3","net":"GND","why":"GND de los botones OK y ←"},{"a":"F9","b":"J9","net":"GND","why":"GND de los botones + y −"},{"a":"D8","b":"E8","net":"D27","why":"Señal del botón OK"},{"a":"K8","b":"L8","net":"D33","why":"Señal del botón ←"},{"a":"D14","b":"E14","net":"D25","why":"Señal del botón +"},{"a":"K14","b":"L14","net":"D26","why":"Señal del botón −"}],"back_bridges":[{"a":"E38","b":"E39","net":"GND","why":"GND de la pantalla"},{"a":"F38","b":"F39","net":"VCC","why":"VCC de la pantalla"},{"a":"G38","b":"G39","net":"SCL","why":"SCL de la pantalla"},{"a":"H38","b":"H39","net":"SDA","why":"SDA de la pantalla"},{"a":"I38","b":"I39","net":"RST","why":"RST de la pantalla"},{"a":"J38","b":"J39","net":"DC","why":"DC de la pantalla"},{"a":"K38","b":"K39","net":"CS","why":"CS de la pantalla"}],"wires":[{"a":"E8","b":"N9","net":"D27","why":"Botón OK a D27","route":[[-7.62,20.05],[-7.62,21.6],[15.24,21.6],[15.24,22.59]]},{"a":"K8","b":"N12","net":"D33","why":"Botón ← a D33","route":[[7.62,20.05],[7.62,21.0],[16.2,21.0],[16.2,30.21],[15.24,30.21]]},{"a":"E14","b":"N11","net":"D25","why":"Botón + a D25","route":[[-7.62,35.290000000000006],[-7.62,36.9],[14.5,36.9],[14.5,27.669999999999998],[15.24,27.669999999999998]]},{"a":"K14","b":"N10","net":"D26","why":"Botón − a D26","route":[[7.62,35.290000000000006],[7.62,36.3],[14.1,36.3],[14.1,25.13],[15.24,25.13]]},{"a":"E38","b":"H10","net":"GND","why":"GND de la pantalla","route":[[-7.62,96.25],[-7.62,94.6],[-0.8,94.6],[-0.8,25.13],[0.0,25.13]]},{"a":"F38","b":"E2","net":"3V3","why":"VCC de la pantalla","route":[[-5.08,96.25],[-5.08,95.2],[0.9,95.2],[0.9,3.4],[-7.62,3.4],[-7.62,4.8100000000000005]]},{"a":"G38","b":"B12","net":"D18","why":"SCL de la pantalla a D18","route":[[-2.54,96.25],[-2.54,94.0],[-16.3,94.0],[-16.3,30.21],[-15.24,30.21]]},{"a":"H38","b":"B18","net":"D23","why":"SDA de la pantalla a D23","route":[[0.0,96.25],[0.0,93.4],[-14.1,93.4],[-14.1,45.45],[-15.24,45.45]]},{"a":"I38","b":"B8","net":"D4","why":"RST de la pantalla a D4","route":[[2.54,96.25],[2.54,92.8],[-16.7,92.8],[-16.7,20.05],[-15.24,20.05]]},{"a":"J38","b":"B7","net":"D2","why":"DC de la pantalla a D2","route":[[5.08,96.25],[5.08,92.2],[-18.9,92.2],[-18.9,17.51],[-15.24,17.51]]},{"a":"K38","b":"B6","net":"D15","why":"CS de la pantalla a D15","route":[[7.62,96.25],[7.62,91.6],[-19.2,91.6],[-19.2,14.969999999999999],[-15.24,14.969999999999999]]}],"offboard":[{"part":"sd","pin":"3V3","hole":"A4","note":""},{"part":"sd","pin":"GND","hole":"A5","note":""},{"part":"sd","pin":"CS","hole":"A11","note":""},{"part":"sd","pin":"CLK","hole":"A12","note":""},{"part":"sd","pin":"MISO","hole":"A13","note":""},{"part":"sd","pin":"MOSI","hole":"A18","note":""},{"part":"gps","pin":"VDD_3V3","hole":"B4","note":"blanco"},{"part":"gps","pin":"Ve_3V3","hole":"B4","note":"naranja"},{"part":"gps","pin":"GND","hole":"B5","note":"marrón"},{"part":"gps","pin":"TX_GPS","hole":"A9","note":"azul"},{"part":"gps","pin":"RX_GPS","hole":"A10","note":"verde"},{"part":"mt3608","pin":"OUT+","hole":"N4","note":""},{"part":"mt3608","pin":"OUT-","hole":"N5","note":""},{"part":"divisor","pin":"medio","hole":"N14","note":"punto medio de las dos resistencias"}],"nets":{"N11":"D25","H7":"GND","A4":"3V3","G39":"D18","M4":"5V (VIN)","A11":"D5","B5":"GND","B8":"D4","E2":"3V3","C14":"D21","A13":"D19","B7":"D2","C3":"3V3","J38":"D2","M5":"GND","C4":"3V3","C7":"D2","B11":"D5","H39":"D23","J3":"GND","H4":"GND","C5":"GND","C15":"RX0","K39":"D15","B6":"D15","F14":"GND","C9":"D16","M18":"EN","A5":"GND","C11":"D5","N9":"D27","H6":"GND","D8":"D27","J14":"GND","F3":"GND","B9":"D16","H5":"GND","N12":"D33","G38":"D18","I9":"GND","M16":"VN","D5":"GND","C10":"D17","D9":"D25","L9":"D26","G9":"GND","E39":"GND","N14":"D35","K14":"D26","M13":"D32","A10":"D17","J9":"GND","E8":"D27","C8":"D4","H38":"D23","M6":"D13","I39":"D4","L14":"D26","M10":"D26","J39":"D2","F39":"3V3","L8":"D33","F9":"GND","G5":"GND","C6":"D15","B12":"D18","M14":"D35","G3":"GND","H10":"GND","D14":"D25","M12":"D33","I3":"GND","B10":"D17","E38":"GND","C18":"D23","N10":"D26","C13":"D19","B4":"3V3","E5":"GND","M17":"VP","C12":"D18","J8":"GND","H9":"GND","M8":"D14","D3":"D27","H8":"GND","M9":"D27","D2":"3V3","M7":"D12","M11":"D25","K8":"D33","B13":"D19","A9":"D16","N5":"GND","H3":"GND","B18":"D23","L3":"D33","F5":"GND","C17":"D22","E14":"D25","K38":"D15","A18":"D23","N4":"5V (VIN)","F38":"3V3","I38":"D4","A12":"D18","M15":"D34","F8":"GND","C2":"3V3","C16":"TX0"},"steps":[{"title":"Prepara la placa","side":"delante","text":"Corta la placa a 14 × 39 agujeros (A-N, 1-39). Recorta las esquinas de abajo: A1-B3 a la izquierda y N1-N3 a la derecha; ahí van los tornillos. Pruébala en la carcasa antes de soldar nada.","holes":["A1","A2","A3","B1","B2","B3","N1","N2","N3"]},{"title":"ESP32 por detrás","side":"detrás","text":"Mete el ESP32 por detrás, con el USB-C hacia abajo y el chip mirando hacia ti (hacia la tapa). Sus patas entran por las columnas C y M, filas 4 a 18. Suelda las 30 patas por delante y córtalas a ras: los botones van encima.","holes":["C10","C11","C12","C13","C14","C15","C16","C17","C18","C4","C5","C6","C7","C8","C9","M10","M11","M12","M13","M14","M15","M16","M17","M18","M4","M5","M6","M7","M8","M9"]},{"title":"Puentes de la izquierda","side":"delante","text":"Hilo desnudo (vale una pata de resistencia sobrante), bien pegado a la placa y soldado en cada agujero por el que pasa. Son las entradas de la SD, el GPS y la pantalla hasta las patas del ESP32.","bridges":[["A4","C4"],["A5","C5"],["B6","C6"],["B7","C7"],["B8","C8"],["A9","C9"],["A10","C10"],["A11","C11"],["A12","C12"],["A13","C13"],["A18","C18"]]},{"title":"Puentes de la derecha","side":"delante","text":"Igual, en la columna N: la alimentación (N4 y N5), la medida de la batería (N14) y los cuatro botones (N9-N12).","bridges":[["N4","M4"],["N5","M5"],["N9","M9"],["N10","M10"],["N11","M11"],["N12","M12"],["N14","M14"]]},{"title":"GND y 3,3 V de abajo","side":"delante","text":"Antes de los botones, porque C5-H5 queda debajo del botón OK: muy plano. La «I» de GND sube por el pasillo central (H3-H10). El 3,3 V baja por C2-C4 y llega a E2, donde se conectará la pantalla.","bridges":[["C5","H5"],["C2","C4"],["C2","E2"],["H3","H10"]]},{"title":"Botones","side":"delante","text":"Pon debajo una tira de cartón de 1,5 mm para que queden levantados, encájalos (las patas separadas 12,7 mm van en vertical) y suelda las 16 patas. Después, los puentes cortos: GND en las patas que dan al pasillo y cada pata de señal con el agujero de al lado.","bridges":[["F3","J3"],["F9","J9"],["D8","E8"],["K8","L8"],["D14","E14"],["K14","L14"]],"holes":["D14","D3","D8","D9","F14","F3","F8","F9","J14","J3","J8","J9","L14","L3","L8","L9"]},{"title":"Cables de los botones","side":"delante","text":"Cable fino con funda. Pasan entre las dos filas de botones o por encima de los de arriba, y bajan por la derecha; ninguno por debajo de un botón.","wires":[["E8","N9"],["K8","N12"],["E14","N11"],["K14","N10"]]},{"title":"Cables de la pantalla","side":"delante","text":"Antes de poner la pantalla. Cada cable sale de la fila 38 (justo debajo de la tira de la pantalla): cinco bajan por la izquierda y GND y VCC por el pasillo central. Suelda el extremo de abajo y deja que el de la fila 38 asome por detrás.","wires":[["E38","H10"],["F38","E2"],["G38","B12"],["H38","B18"],["I38","B8"],["J38","B7"],["K38","B6"]]},{"title":"Colas para la SD y el GPS","side":"detrás","text":"Antes de la pantalla, porque A18 queda debajo de ella. Mete los cables por detrás, suéldalos por delante junto a su puente y deja 5-6 cm de cola. Los dos de 3,3 V del GPS (blanco y naranja) van trenzados en B4.","offboard":[["sd","3V3"],["sd","GND"],["sd","CS"],["sd","CLK"],["sd","MISO"],["sd","MOSI"],["gps","VDD_3V3"],["gps","Ve_3V3"],["gps","GND"],["gps","TX_GPS"],["gps","RX_GPS"]]},{"title":"Pantalla","side":"detrás","text":"Mete la tira de la pantalla en E39-K39 desde delante. Por detrás, une cada pata con el cable que asoma justo debajo con una gota de estaño, y corta todo a ras: ahí detrás va la batería.","bridges":[["E38","E39"],["F38","F39"],["G38","G39"],["H38","H39"],["I38","I39"],["J38","J39"],["K38","K39"]],"holes":["E39","F39","G39","H39","I39","J39","K39"]},{"title":"Comprueba con el polímetro","side":"delante","text":"Sin nada enchufado, en modo continuidad: 3V3 (C4) con GND (C5) no debe pitar, ni VIN (M4) con GND. Cada botón: pita entre su cable y GND solo al pulsarlo.","holes":["C4","C5","M4","M5"]},{"title":"Elevador MT3608 y divisor","side":"detrás","text":"Ajusta antes el MT3608 a 5,0 V con su tornillito, conectado a la batería y sin la placa. Luego OUT+ a N4 y OUT− a N5. El divisor va fuera de la placa: 100 kΩ desde la salida del interruptor hasta el punto medio, y 100 kΩ desde el punto medio a GND; el punto medio, con funda termorretráctil, a N14.","offboard":[["mt3608","OUT+"],["mt3608","OUT-"],["divisor","medio"]]},{"title":"Primera prueba","side":"delante","text":"Primero solo por USB, con la batería desconectada. Abre el Monitor Serie con gps_prueba: el informe de conexiones tiene que salir todo bien.","holes":[]}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS = D.cols, P = D.pitch;
+const xy = h => [(COLS.indexOf(h[0]) - 7) * P, D.y_row1 + (+h.slice(1) - 1) * P];
+const run = (a, b) => {
+  const ca = COLS.indexOf(a[0]), ra = +a.slice(1), cb = COLS.indexOf(b[0]), rb = +b.slice(1), out = [];
+  if (ra === rb) { const s = cb >= ca ? 1 : -1; for (let c = ca; c !== cb + s; c += s) out.push(COLS[c] + ra); }
+  else { const s = rb >= ra ? 1 : -1; for (let r = ra; r !== rb + s; r += s) out.push(a[0] + r); }
+  return out;
+};
+const NETC = {'3V3':'#e4312b','GND':'#151515','5V (VIN)':'#ff8a00','D35':'#a0522d','D16':'#1f5fff','D17':'#18a340',
+  'D18':'#f5c400','D23':'#f4f4f4','D19':'#9b51e0','D5':'#ff4fa3','D15':'#00b3a4','D2':'#22c3e6','D4':'#8a8f98',
+  'D27':'#d63ad6','D26':'#6fd0a0','D25':'#c08a2c','D33':'#7a8cff'};
+const NETD = {'3V3':'3,3 V','GND':'tierra (GND)','5V (VIN)':'5 V del elevador','D35':'medida de la batería',
+  'D16':'datos que llegan del GPS','D17':'datos hacia el GPS','D18':'reloj SPI (SD y pantalla)','D23':'MOSI: datos hacia la SD y la pantalla',
+  'D19':'MISO: datos desde la SD','D5':'CS de la SD','D15':'CS de la pantalla','D2':'DC de la pantalla','D4':'RST de la pantalla',
+  'D27':'botón OK','D26':'botón −','D25':'botón +','D33':'botón ←'};
+const PART = {esp32:'ESP32',pantalla:'pantalla','boton+':'botón +','boton-':'botón −',botonOK:'botón OK','boton<':'botón ←',sd:'lector SD',gps:'GPS L76K',mt3608:'MT3608',divisor:'divisor'};
+const col = n => NETC[n] || '#7d8a83';
+const netOf = h => D.nets[h] || '';
+const notch = new Set(D.notches);
+const ALL = []; for (const c of COLS) for (let r = 1; r <= D.rows; r++) if (!notch.has(c + r)) ALL.push(c + r);
+const pinAt = {}; for (const p of D.parts) pinAt[p.hole] = p;
+const offAt = {}; for (const o of D.offboard) (offAt[o.hole] ||= []).push(o);
+const wireEnds = {}; for (const w of D.wires) { (wireEnds[w.a] ||= []).push(w); (wireEnds[w.b] ||= []).push(w); }
+const NETS = Object.keys(NETC);
+
+let side = 'delante', step = 0, selNet = null, selHole = null;
+let done = [];
+try { done = JSON.parse(localStorage.getItem('placa-gps-hechos') || '[]'); } catch (e) { done = []; }
+const save = () => { try { localStorage.setItem('placa-gps-hechos', JSON.stringify(done)); } catch (e) {} };
+
+const SY = y => 104 - y;
+const B = D.board, cut = D.y_row1 + 2 * P + P / 2, nx0 = xy('B3')[0] + P / 2, nx1 = xy('N3')[0] - P / 2;
+const outline = [[nx0, B.y0], [nx1, B.y0], [nx1, cut], [B.x1, cut], [B.x1, B.y1], [B.x0, B.y1], [B.x0, cut], [nx0, cut]];
+
+function focusSet() {
+  const f = {holes: new Set(), br: new Set(), wi: new Set(), nets: new Set(), any: false};
+  if (selNet) { f.any = true; f.nets.add(selNet); }
+  else if (step >= 0 && D.steps[step]) {
+    const s = D.steps[step]; f.any = true;
+    (s.holes || []).forEach(h => f.holes.add(h));
+    (s.bridges || []).forEach(([a, b]) => { f.br.add(a + '-' + b); run(a, b).forEach(h => f.holes.add(h)); });
+    (s.wires || []).forEach(([a, b]) => { f.wi.add(a + '-' + b); f.holes.add(a); f.holes.add(b); });
+    (s.offboard || []).forEach(([p, n]) => D.offboard.filter(o => o.part === p && o.pin === n).forEach(o => f.holes.add(o.hole)));
+  }
+  return f;
+}
+const lit = (f, holes, key, set) => !f.any || (f.nets.size ? holes.some(h => f.nets.has(netOf(h))) : set ? set.has(key) : holes.some(h => f.holes.has(h)));
+
+function draw(svg, view) {
+  const back = view === 'detrás', X = back ? x => -2.54 - x : x => x;
+  const f = focusSet(), o = [];
+  const p = (x, y) => `${X(x).toFixed(2)},${SY(y).toFixed(2)}`;
+  svg.setAttribute('viewBox', '-23.6 0 44.2 107.2');
+  o.push(`<polygon points="${outline.map(([x, y]) => p(x, y)).join(' ')}" fill="#1e5b37" stroke="#0f3a22" stroke-width=".5"/>`);
+  if (!back) {
+    const e = D.esp32;
+    o.push(`<rect x="${e.x[0]}" y="${SY(e.y[1])}" width="${e.x[1] - e.x[0]}" height="${e.y[1] - e.y[0]}" rx="1" fill="none" stroke="#9fc3ac" stroke-dasharray="1 .8" stroke-width=".25"/>`);
+  }
+  if (step === 0 && !f.nets.size) for (const [x0, x1] of [[B.x0, nx0], [nx1, B.x1]])
+    o.push(`<rect x="${Math.min(X(x0), X(x1))}" y="${SY(cut)}" width="${x1 - x0}" height="${cut - B.y0}" fill="#ff4a1c" fill-opacity=".25" stroke="#ff4a1c" stroke-width=".3" stroke-dasharray=".8 .5"/>`);
+  for (const h of ALL) {
+    const [x, y] = xy(h), n = netOf(h), dim = f.any && !(f.holes.has(h) || f.nets.has(n));
+    const pin = pinAt[h], sq = pin && pin.part === 'esp32';
+    o.push(`<g data-h="${h}"${dim ? ' class="dim"' : ''}><circle cx="${X(x)}" cy="${SY(y)}" r="1.25" fill="transparent"/>` +
+      (sq ? `<rect x="${X(x) - .85}" y="${SY(y) - .85}" width="1.7" height="1.7" rx=".2" class="pad"/>` : `<circle cx="${X(x)}" cy="${SY(y)}" r=".82" class="pad"/>`) +
+      `<circle cx="${X(x)}" cy="${SY(y)}" r="${pin ? .42 : .36}" fill="${pin ? '#55606a' : '#0a1d12'}"/></g>`);
+  }
+  if (back) {
+    o.push('<g pointer-events="none">');
+    const bz = D.battery;
+    o.push(`<rect x="${Math.min(X(bz.x[0]), X(bz.x[1]))}" y="${SY(bz.y[1])}" width="${bz.x[1] - bz.x[0]}" height="${bz.y[1] - bz.y[0]}" rx="1" fill="#2b2f33" fill-opacity=".55" stroke="#c9d2cc" stroke-dasharray="1 .7" stroke-width=".25"/>`,
+      `<text class="lbl" x="${X(0)}" y="${SY((bz.y[0] + bz.y[1]) / 2)}" text-anchor="middle" font-size="2.6">batería</text>`);
+    const e = D.esp32;
+    o.push(`<rect x="${Math.min(X(e.x[0]), X(e.x[1]))}" y="${SY(e.y[1])}" width="${e.x[1] - e.x[0]}" height="${e.y[1] - e.y[0]}" rx="1" fill="#14181c" fill-opacity=".82" stroke="#000" stroke-width=".3"/>`,
+      `<rect x="${X(0) - 9}" y="${SY(e.y[1] - 1)}" width="18" height="17" rx=".6" fill="#8d959c"/>`,
+      `<rect x="${X(0) - 4.5}" y="${SY(e.y[0] + 1.3)}" width="9" height="3.4" rx="1.2" fill="#b7bec4"/>`,
+      `<text class="lbl" x="${X(0)}" y="${SY(28)}" text-anchor="middle" font-size="2.8">ESP32</text>`,
+      `<text class="lbl" x="${X(0)}" y="${SY(24.5)}" text-anchor="middle">chip hacia la tapa</text>`,
+      `<text class="lbl" x="${X(0)}" y="${SY(4.8)}" text-anchor="middle">USB-C</text>`);
+    for (const h of ALL) if (pinAt[h] && pinAt[h].part === 'esp32') {
+      const [x, y] = xy(h), dim = f.any && !(f.holes.has(h) || f.nets.has(netOf(h)));
+      o.push(`<rect${dim ? ' class="dim"' : ''} x="${X(x) - .7}" y="${SY(y) - .7}" width="1.4" height="1.4" fill="#111" stroke="#c9b36a" stroke-width=".25"/>`);
+    }
+    o.push('</g>');
+  }
+  const bridge = (a, b, n, blob) => {
+    const hs = run(a, b), [x0, y0] = xy(a), [x1, y1] = xy(b), on = lit(f, hs, a + '-' + b, f.br);
+    o.push(`<g${on ? '' : ' class="dim"'}><line x1="${X(x0)}" y1="${SY(y0)}" x2="${X(x1)}" y2="${SY(y1)}" stroke="${col(n)}" stroke-width="${blob ? 2 : 1.25}" stroke-linecap="round" stroke-opacity=".75"/>` +
+      `<line x1="${X(x0)}" y1="${SY(y0)}" x2="${X(x1)}" y2="${SY(y1)}" stroke="#e9eef1" stroke-width="${blob ? 1.3 : .5}" stroke-linecap="round"/></g>`);
+  };
+  const N = h => netOf(h);
+  if (back) D.back_bridges.forEach(b => bridge(b.a, b.b, N(b.a), true));
+  else D.bridges.forEach(b => bridge(b.a, b.b, N(b.a), false));
+  if (!back) for (const w of D.wires) {
+    const on = lit(f, [w.a, w.b], w.a + '-' + w.b, f.wi), pts = w.route.map(([x, y]) => p(x, y)).join(' ');
+    o.push(`<g${on ? '' : ' class="dim"'}><polyline points="${pts}" fill="none" stroke="#06140b" stroke-width=".95" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<polyline points="${pts}" fill="none" stroke="${col(N(w.a))}" stroke-width=".55" stroke-linejoin="round" stroke-linecap="round"/></g>`);
+  }
+  for (const [h, list] of Object.entries(offAt)) {
+    const [x, y] = xy(h), n = N(h), on = lit(f, [h], h, null);
+    const edge = x < 0 ? B.x0 : B.x1;
+    o.push(`<g${on ? '' : ' class="dim"'}>` + (back ? `<line x1="${X(x)}" y1="${SY(y)}" x2="${X(edge)}" y2="${SY(y)}" stroke="#06140b" stroke-width="1"/><line x1="${X(x)}" y1="${SY(y)}" x2="${X(edge)}" y2="${SY(y)}" stroke="${col(n)}" stroke-width=".6"/>` : '') +
+      `<circle cx="${X(x)}" cy="${SY(y)}" r="1.05" fill="none" stroke="${col(n)}" stroke-width=".4"/></g>`);
+  }
+  if (!back && document.getElementById('l-btn').checked) for (const b of D.buttons) {
+    const [cx, cy] = b.center, s = b.size, on = !f.any || f.holes.has(b.legs[0]) || f.nets.has(N(b.sig)) || f.nets.has(N(b.gnd));
+    o.push(`<g pointer-events="none"${on ? '' : ' class="dim"'}><rect x="${cx - s / 2}" y="${SY(cy + s / 2)}" width="${s}" height="${s}" rx=".8" fill="#0d0f10" fill-opacity=".5" stroke="#000" stroke-width=".25"/>` +
+      `<circle cx="${cx}" cy="${SY(cy)}" r="3.6" fill="#ffffff" fill-opacity=".1" stroke="#ffffff" stroke-opacity=".35" stroke-width=".2"/>` +
+      `<text x="${cx}" y="${SY(cy) + 1.1}" text-anchor="middle" font-size="3.2" fill="#fff">${esc(b.name === '-' ? '−' : b.name === '<' ? '←' : b.name)}</text></g>`);
+  }
+  const dy = D.display.y, dw = D.display.w, full = !back && document.getElementById('l-disp').checked;
+  if (!back) o.push(`<g pointer-events="none"><rect x="${-dw / 2}" y="${SY(dy[1])}" width="${dw}" height="${dy[1] - dy[0]}" rx=".8" fill="${full ? '#0c1014' : 'none'}" fill-opacity=".9" stroke="#e9f3ec" stroke-opacity=".7" stroke-dasharray="${full ? 'none' : '1.2 .8'}" stroke-width=".25"/>` +
+    (full ? `<rect x="${-dw / 2 + 1.6}" y="${SY(D.display.glass_y[1])}" width="${dw - 3.2}" height="${D.display.glass_y[1] - D.display.glass_y[0]}" fill="#22303a"/>` : '') +
+    `<text class="lbl" x="0" y="${SY((dy[0] + dy[1]) / 2)}" text-anchor="middle">${full ? 'pantalla puesta' : 'pantalla, por encima'}</text></g>`);
+  for (const h of (selHole ? [selHole] : [])) { const [x, y] = xy(h); o.push(`<circle class="ring2" cx="${X(x)}" cy="${SY(y)}" r="1.6"/><circle class="ring" cx="${X(x)}" cy="${SY(y)}" r="1.35"/>`); }
+  COLS.split('').forEach((c, i) => { const x = X((i - 7) * P); o.push(`<text class="axis" x="${x}" y="${SY(B.y1) - 1}" text-anchor="middle">${c}</text><text class="axis" x="${x}" y="${SY(B.y0) + 2.6}" text-anchor="middle">${c}</text>`); });
+  for (let r = 1; r <= D.rows; r++) { const y = SY(D.y_row1 + (r - 1) * P) + .7; o.push(`<text class="axis" x="${X(back ? B.x1 : B.x0) - 1}" y="${y}" text-anchor="end">${r}</text>`); }
+  svg.innerHTML = o.join('');
+}
+
+const name = h => { const p = pinAt[h]; if (!p) return ''; return p.part === 'esp32' ? `ESP32 ${p.pin}` : `${PART[p.part] || p.part}: ${p.pin}`; };
+function holeCard(h) {
+  const n = netOf(h), here = [];
+  if (pinAt[h]) here.push(pinAt[h].pin === 'libre' ? `pata libre del ${PART[pinAt[h].part]}` : `pata de ${name(h)}`);
+  (offAt[h] || []).forEach(o => here.push(`cable de ${PART[o.part]} ${o.pin}${o.note ? ' (' + o.note + ')' : ''}, que entra por detrás`));
+  (wireEnds[h] || []).forEach(w => here.push(`punta del cable ${w.a}–${w.b}`));
+  const members = n ? D.parts.filter(p => netOf(p.hole) === n && p.pin !== 'libre').map(p => `${name(p.hole)} (${p.hole})`)
+    .concat(D.offboard.filter(o => netOf(o.hole) === n).map(o => `${PART[o.part]} ${o.pin} (${o.hole})`)) : [];
+  return `<div style="display:flex;align-items:flex-start"><div><p class="kicker">Agujero</p><h3>${esc(h)}${n ? ' · ' + esc(n) : ''}</h3></div><button class="x" id="close" aria-label="Cerrar">×</button></div>` +
+    (n ? `<p><span class="sw" style="display:inline-block;vertical-align:-2px;background:${col(n)}"></span> ${esc(NETD[n] || (pinAt[h] ? 'pata sin usar' : ''))}</p>` : `<p>No se usa.</p>`) +
+    (here.length ? `<p><b>En este agujero:</b> ${here.map(esc).join('; ')}.</p>` : '') +
+    (members.length > 1 ? `<p class="kicker">Todo lo que une</p><ul class="items">${members.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '');
+}
+function stepCard() {
+  const s = D.steps[step], it = [];
+  (s.bridges || []).forEach(([a, b]) => { const n = netOf(a); it.push([n, `puente ${a}–${b}`, NETD[n] || n]); });
+  (s.wires || []).forEach(([a, b]) => { const n = netOf(a); it.push([n, `cable ${a} → ${b}`, NETD[n] || n]); });
+  (s.offboard || []).forEach(([p, pin]) => D.offboard.filter(o => o.part === p && o.pin === pin).forEach(o => it.push([netOf(o.hole), `${PART[p]} ${pin} → ${o.hole}`, o.note])));
+  return `<p class="kicker">Paso ${step + 1} de ${D.steps.length} · se ve ${esc(s.side)}</p><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>` +
+    (it.length ? `<ul class="items">${it.map(([n, a, b]) => `<li><span class="sw" style="background:${col(n)}"></span><span><b>${esc(a)}</b>${b ? ' · ' + esc(b) : ''}</span></li>`).join('')}</ul>` : '') +
+    `<div class="nav"><button class="btn" id="prev" ${step ? '' : 'disabled'}>Anterior</button><button class="btn pri" id="next">${done.includes(step) ? 'Siguiente' : 'Hecho, siguiente'}</button></div>`;
+}
+function panel() {
+  const now = document.getElementById('now');
+  now.innerHTML = selHole ? holeCard(selHole) : selNet ? `<div style="display:flex"><div><p class="kicker">Red</p><h3>${esc(selNet)}</h3></div><button class="x" id="close" aria-label="Cerrar">×</button></div><p>${esc(NETD[selNet] || '')}</p>` : stepCard();
+  document.getElementById('steps').innerHTML = D.steps.map((s, i) => `<li class="${i === step ? 'cur' : ''} ${done.includes(i) ? 'ok' : ''}"><button class="go" data-s="${i}"><b>${i + 1}</b><span>${esc(s.title)}</span></button><label class="tick"><input type="checkbox" data-d="${i}" ${done.includes(i) ? 'checked' : ''}> hecho</label></li>`).join('');
+  document.getElementById('progress').textContent = `${done.length} de ${D.steps.length} hechos`;
+  document.getElementById('legend').innerHTML = NETS.map(n => `<button class="chip" data-n="${esc(n)}" aria-pressed="${selNet === n}"><span class="sw" style="background:${col(n)}"></span>${esc(n)}</button>`).join('');
+}
+function render() {
+  draw(document.getElementById('s-front'), 'delante');
+  draw(document.getElementById('s-back'), 'detrás');
+  panel();
+}
+function setSide(v) {
+  side = v;
+  document.getElementById('f-front').classList.toggle('hide', v !== 'delante');
+  document.getElementById('f-back').classList.toggle('hide', v !== 'detrás');
+  document.getElementById('v-front').setAttribute('aria-pressed', v === 'delante');
+  document.getElementById('v-back').setAttribute('aria-pressed', v === 'detrás');
+}
+function goStep(i) { step = Math.max(0, Math.min(D.steps.length - 1, i)); selNet = null; selHole = null; setSide(D.steps[step].side); render(); }
+
+for (const id of ['s-front', 's-back']) document.getElementById(id).addEventListener('click', e => {
+  const g = e.target.closest('[data-h]'); if (!g) return;
+  const h = g.dataset.h; selHole = selHole === h ? null : h; selNet = selHole ? (netOf(h) || null) : null; render();
+});
+document.getElementById('v-front').onclick = () => setSide('delante');
+document.getElementById('v-back').onclick = () => setSide('detrás');
+document.getElementById('l-btn').onchange = render;
+document.getElementById('l-disp').onchange = render;
+document.querySelector('main').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#close')) { selHole = null; selNet = null; render(); return; }
+  if (t.closest('#prev')) return goStep(step - 1);
+  if (t.closest('#next')) { if (!done.includes(step)) { done.push(step); save(); } return goStep(step + 1); }
+  const go = t.closest('.go'); if (go) return goStep(+go.dataset.s);
+  const chip = t.closest('.chip'); if (chip) { selNet = selNet === chip.dataset.n ? null : chip.dataset.n; selHole = null; render(); }
+});
+document.querySelector('main').addEventListener('change', e => {
+  const d = e.target.dataset.d; if (d === undefined) return;
+  const i = +d; done = e.target.checked ? [...new Set([...done, i])] : done.filter(x => x !== i); save(); panel();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  if (e.key === 'ArrowRight') goStep(step + 1); else if (e.key === 'ArrowLeft') goStep(step - 1); else if (e.key === 'Escape') { selHole = null; selNet = null; render(); }
+});
+
+const where = n => n === 'GND' ? 'GND' : n === '3V3' ? '3V3 del ESP32' : n === '5V (VIN)' ? 'VIN del ESP32' : `${n} del ESP32`;
+document.getElementById('offrows').innerHTML = D.offboard.map(o => `<tr><td data-l="Pieza">${esc(PART[o.part])}</td><td data-l="Pata">${esc(o.pin)}</td><td data-l="Cable">${esc(o.note || '—')}</td><td data-l="Agujero" class="h">${esc(o.hole)}</td><td data-l="Llega a"><span class="sw" style="display:inline-block;vertical-align:-2px;background:${col(netOf(o.hole))}"></span> ${esc(where(netOf(o.hole)))}</td></tr>`).join('');
+
+const wide = matchMedia('(min-width:1000px)');
+const layout = () => { if (wide.matches) { document.getElementById('f-front').classList.remove('hide'); document.getElementById('f-back').classList.remove('hide'); } else setSide(side); };
+wide.addEventListener('change', layout);
+goStep(0); layout();
+}
+</script>
+</body>
+</html>
