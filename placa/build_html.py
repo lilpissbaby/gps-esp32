@@ -14,6 +14,8 @@ def build():
     data = json.dumps(plan.to_json(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = (HERE / "esquema.template.html").read_text().replace("__DATA__", data)
     (HERE / "esquema.html").write_text(html)
+    guia = (HERE / "guia3d.template.html").read_text().replace("__DATA__", data)
+    (HERE / "guia3d.html").write_text(guia)
     (HERE / "placa.json").write_text(json.dumps(plan.to_json(), ensure_ascii=False, indent=1))
     return len(html)
 

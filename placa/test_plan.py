@@ -245,5 +245,64 @@ class TestPasos(unittest.TestCase):
             self.assertNotEqual(plan.BUTTON_GND[n] % 2, plan.BUTTON_SIG[n] % 2, n)
 
 
+class TestPasosPequenos(unittest.TestCase):
+    """La guía 3D va de una en una: cada puente, cada cable, cada módulo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = plan.micro_pasos()
+
+    def test_cada_puente_y_cable_tiene_su_paso(self):
+        puentes = [tuple(x["a_b"]) for x in self.m if x["tipo"] == "puente"]
+        cables = [tuple(x["a_b"]) for x in self.m if x["tipo"] == "cable"]
+        self.assertEqual(sorted(puentes), sorted((a, b) for a, b, _, _ in plan.BRIDGES))
+        self.assertEqual(sorted(cables), sorted((a, b) for a, b, _, _ in plan.WIRES))
+
+    def test_cada_cable_de_fuera_sale_una_vez(self):
+        vistos = [tuple(c) for x in self.m for c in x.get("fuera", [])]
+        self.assertEqual(sorted(vistos), sorted((p, n) for p, n, _, _ in plan.OFFBOARD))
+
+    def test_las_gotas_de_la_pantalla_salen(self):
+        gotas = [tuple(g) for x in self.m for g in x.get("gotas", [])]
+        self.assertEqual(sorted(gotas), sorted((a, b) for a, b, _, _ in plan.BACK_BRIDGES))
+
+    def test_siguen_el_orden_de_los_pasos_grandes(self):
+        grupos = [x["grupo"] for x in self.m]
+        self.assertEqual(grupos, sorted(grupos))
+        self.assertEqual(set(grupos), set(range(len(plan.STEPS))))
+
+    def test_todos_tienen_titulo_texto_cara_y_agujeros_buenos(self):
+        for x in self.m:
+            with self.subTest(x["titulo"]):
+                self.assertTrue(x["titulo"] and x["texto"])
+                self.assertIn(x["cara"], ("delante", "detrás"))
+                for h in x["agujeros"]:
+                    self.assertTrue(plan.valid_hole(h), h)
+                for h in x["soldar"]:
+                    self.assertIn(h, x["agujeros"])
+
+    def test_largos_para_cortar(self):
+        for x in self.m:
+            if x["tipo"] == "cable":
+                ruta = plan.route(*x["a_b"])
+                largo = sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(ruta, ruta[1:]))
+                self.assertGreaterEqual(x["corta_mm"], largo + 8, x["titulo"])
+                self.assertEqual(x["corta_mm"] % 5, 0)
+            if x["tipo"] == "puente":
+                a, b = x["a_b"]
+                (xa, ya), (xb, yb) = plan.xy(a), plan.xy(b)
+                self.assertGreaterEqual(x["corta_mm"], abs(xa - xb) + abs(ya - yb) + 4)
+
+    def test_cada_tecnica_se_explica_la_primera_vez(self):
+        primeros = {}
+        for x in self.m:
+            primeros.setdefault(x["tipo"], x)
+        for tipo in ("puente", "cable", "fuera", "gotas"):
+            self.assertTrue(primeros[tipo].get("truco"), tipo)
+
+    def test_una_cosa_por_paso(self):
+        self.assertGreaterEqual(len(self.m), 45)
+
+
 if __name__ == "__main__":
     unittest.main()

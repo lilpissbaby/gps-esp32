@@ -370,7 +370,7 @@ def to_json():
         parts=parts, bridges=seg(BRIDGES), back_bridges=seg(BACK_BRIDGES),
         wires=[dict(a=a, b=b, net=n, why=w, route=route(a, b)) for a, b, n, w in WIRES],
         offboard=[dict(part=p, pin=n, hole=h, note=c) for p, n, h, c in OFFBOARD],
-        nets=nets(), steps=STEPS,
+        nets=nets(), steps=STEPS, micro=micro_pasos(), nombre_red=NOMBRE_RED,
     )
 
 
@@ -380,3 +380,174 @@ if __name__ == "__main__":
     out = Path(__file__).with_name("placa.json")
     out.write_text(json.dumps(to_json(), ensure_ascii=False, indent=1))
     print(f"{out.name}: {len(used_holes())} agujeros, {len(BRIDGES)} puentes, {len(WIRES)} cables")
+
+
+# ---------------------------------------------------------------- pasos pequeños (guía 3D)
+NOMBRE_RED = {
+    "3V3": "3,3 V", "GND": "GND (tierra)", "5V (VIN)": "5 V", "D35": "medida de la batería",
+    "D16": "datos del GPS", "D17": "órdenes al GPS", "D18": "reloj SPI", "D23": "datos SPI (MOSI)",
+    "D19": "datos de la SD (MISO)", "D5": "CS de la SD", "D15": "CS de la pantalla",
+    "D2": "DC de la pantalla", "D4": "RST de la pantalla", "D27": "botón OK", "D26": "botón −",
+    "D25": "botón +", "D33": "botón ←",
+}
+
+CAMINO = {  # por dónde va cada cable, en palabras
+    ("E8", "N9"): "pasa entre las dos filas de botones y llega a la columna N",
+    ("K8", "N12"): "pasa entre las dos filas de botones, sale por el borde derecho y sube hasta N12",
+    ("E14", "N11"): "pasa por encima de los botones de arriba y baja por la derecha hasta N11",
+    ("K14", "N10"): "pasa por encima de los botones de arriba y baja por la derecha hasta N10",
+    ("E38", "H10"): "baja por el pasillo del centro, entre los botones",
+    ("F38", "E2"): "baja por el pasillo del centro hasta abajo del todo y gira a la izquierda",
+}
+PIEZA = {"sd": "lector microSD", "gps": "GPS L76K", "mt3608": "elevador MT3608", "divisor": "divisor de la batería"}
+
+TRUCOS = {
+    "patas": "Apoya la punta del soldador a la vez en la pata y en el borde del agujero, cuenta dos "
+             "segundos y acerca el estaño: tiene que correr y quedar un cono brillante. Retira primero "
+             "el estaño y luego el soldador.",
+    "puente": "Mete una punta del hilo en el primer agujero para que no se escape (o sujétalo con cinta "
+              "de carrocero). Suelda primero los dos extremos y luego los del medio.",
+    "cable": "Antes de meterlo, dobla el cable con la forma del camino. Mejor que sobre un poco a que "
+             "falte: lo que sobra se queda recogido debajo de la pantalla.",
+    "fuera": "Estos cables entran por detrás (la cara del ESP32) y se sueldan por delante, encima del "
+             "puente que ya hay en ese agujero.",
+    "gotas": "Calienta los dos agujeros a la vez y añade estaño hasta que la gota los una. Si no se "
+             "juntan, suelda encima un trocito de pata de resistencia.",
+    "botones": "Pon la tira de cartón debajo antes de soldar: los botones tienen que quedar levantados "
+               "1,5 mm para no tocar las soldaduras del ESP32.",
+}
+
+
+def _lista(holes):
+    if len(holes) <= 4:
+        return ", ".join(holes[:-1]) + " y " + holes[-1] if len(holes) > 1 else holes[0]
+    return f"de {holes[0]} a {holes[-1]} ({len(holes)} agujeros)"
+
+
+def _orden(holes):
+    """Por columna y luego por fila (C4, C5... C18, M4...), no por orden alfabético."""
+    return sorted(holes, key=lambda h: (COLS.index(h[0]), int(h[1:])))
+
+
+def _redondear(mm):
+    return int(-(-mm // 5) * 5)
+
+
+def _largo_ruta(a, b):
+    r = route(a, b)
+    return sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(r, r[1:]))
+
+
+def micro_pasos():
+    """La soldadura dividida en pasos de una sola cosa, en el orden de STEPS."""
+    esp = esp32_pins()
+    out = []
+
+    def paso(grupo, tipo, titulo, texto, cara, agujeros=(), soldar=(), **extra):
+        d = dict(grupo=grupo, tipo=tipo, titulo=titulo, texto=texto, cara=cara,
+                 agujeros=list(agujeros), soldar=list(soldar), **extra)
+        if tipo in TRUCOS and not any(x["tipo"] == tipo for x in out):
+            d["truco"] = TRUCOS[tipo]
+        out.append(d)
+
+    def puente(g, a, b, net, why):
+        hs = run(a, b)
+        (xa, ya), (xb, yb) = xy(a), xy(b)
+        corta = _redondear(abs(xa - xb) + abs(ya - yb) + 6)
+        pata = [h for h in hs if h in esp]
+        texto = f"Corta {corta} mm de hilo desnudo, túmbalo sobre {_lista(hs)} y suelda en cada agujero. {why}."
+        if pata:
+            texto += f" En {_lista(pata)} ya asoma una pata del ESP32: el hilo se suelda a ella."
+        paso(g, "puente", f"Puente {a}–{b}", texto, "delante", hs, hs, a_b=[a, b], red=net, corta_mm=corta)
+
+    def cable(g, a, b, net, why):
+        corta = _redondear((_largo_ruta(a, b) + 8) * 1.15)
+        pantalla = a.endswith("38")
+        camino = CAMINO.get((a, b), "baja por el borde izquierdo de la placa")
+        if pantalla:
+            texto = (f"Corta {corta} mm de cable fino y pela 3 mm de cada punta. Mete una punta en {a}, "
+                     f"justo debajo de la tira de la pantalla, y déjala asomar por detrás: esa se suelda "
+                     f"luego. El cable {camino} y la otra punta va en {b}: suéldala por delante. {why}.")
+            soldar = [b]
+        else:
+            texto = (f"Corta {corta} mm de cable fino y pela 3 mm de cada punta. Una punta va en {a} y la "
+                     f"otra en {b}; el cable {camino}. Suelda las dos por delante. {why}.")
+            soldar = [a, b]
+        paso(g, "cable", f"Cable {a} → {b}", texto, "delante", [a, b], soldar, a_b=[a, b], red=net,
+             corta_mm=corta, ruta=[list(p) for p in route(a, b)])
+
+    def fuera(g, piezas, titulo):
+        items = [o for o in OFFBOARD if o[0] in piezas]
+        holes = _orden({h for _, _, h, _ in items})
+        partes = []
+        for p, n, h, c in items:
+            partes.append(f"{n}{' (' + c + ')' if c else ''} → {h}")
+        texto = (f"Suelda a cada pata del {PIEZA[items[0][0]]} un cable de unos 6 cm. Mete cada cable por "
+                 f"detrás en su agujero y suéldalo por delante: " + "; ".join(partes) + ".")
+        paso(g, "fuera", titulo, texto, "detrás", holes, holes, fuera=[[p, n] for p, n, _, _ in items])
+
+    for g, s in enumerate(STEPS):
+        t = s["title"]
+        if t == "Prepara la placa":
+            paso(g, "placa", "Corta la placa", s["text"], "delante", sorted(NOTCHES))
+        elif t == "ESP32 por detrás":
+            paso(g, "esp32", "Coloca el ESP32 por detrás",
+                 "Mete el ESP32 por la cara de atrás, con el USB-C hacia abajo y el chip mirando hacia ti. "
+                 "Sus patas entran por las columnas C y M, de la fila 4 a la 18. Aún no sueldes.",
+                 "detrás", _orden(esp))
+            paso(g, "patas", "Suelda las 30 patas del ESP32",
+                 "Dale la vuelta a la placa. Suelda las 30 patas por delante y córtalas a ras con el alicate: "
+                 "los botones van justo encima.", "delante", _orden(esp), _orden(esp))
+        elif t == "Botones":
+            legs = _orden(h for n in BUTTONS for h in button_legs(n))
+            paso(g, "botones", "Coloca los 4 botones",
+                 "Pon la tira de cartón de 1,5 mm sobre la placa y encaja los 4 botones encima, con las patas "
+                 "separadas 12,7 mm en vertical. Suelda sus 16 patas por delante y quita el cartón.",
+                 "delante", legs, legs)
+            for a, b in s.get("bridges", []):
+                net, why = next((n, w) for x, y, n, w in BRIDGES if (x, y) == (a, b))
+                puente(g, a, b, net, why)
+        elif t == "Colas para la SD y el GPS":
+            fuera(g, ("sd",), "Cables del lector SD")
+            fuera(g, ("gps",), "Cables del GPS")
+        elif t == "Pantalla":
+            paso(g, "pantalla", "Coloca la pantalla",
+                 "Mete la tira de 7 pines de la pantalla en E39–K39 desde delante, con la pantalla mirando "
+                 "hacia ti. Que quede recta y apoyada en el plástico negro de la tira.",
+                 "delante", sorted(DISPLAY_PINS))
+            gotas = [[a, b] for a, b, _, _ in BACK_BRIDGES]
+            holes = [h for a, b in gotas for h in (a, b)]
+            paso(g, "gotas", "Une cada pata con su cable",
+                 "Por detrás, cada cable de la fila 38 asoma justo debajo de su pata de la pantalla (fila 39). "
+                 "Únelos de dos en dos con una gota de estaño y corta todo a ras: ahí detrás va la batería.",
+                 "detrás", holes, holes, gotas=gotas)
+        elif t == "Comprueba con el polímetro":
+            for sonda, titulo, texto in (
+                (["C4", "C5"], "Polímetro: 3,3 V con GND",
+                 "Polímetro en modo continuidad (el del pitido). Una punta en C4 y la otra en C5: NO debe pitar. "
+                 "Si pita, hay un corto: busca una gota que una dos agujeros."),
+                (["M4", "M5"], "Polímetro: 5 V con GND",
+                 "Una punta en M4 y la otra en M5: tampoco debe pitar."),
+                (["N9", "H5"], "Polímetro: los botones",
+                 "Una punta en N9 y la otra en H5. Pulsa OK: pita solo mientras lo pulsas. Repite con N10 (−), "
+                 "N11 (+) y N12 (←)."),
+            ):
+                paso(g, "comprobar", titulo, texto, "delante", sonda, sondas=sonda)
+        elif t == "Elevador MT3608 y divisor":
+            fuera(g, ("mt3608",), "Cables del elevador MT3608")
+            paso(g, "fuera", "Divisor de la batería",
+                 "Antes, ajusta el MT3608 a 5,0 V con su tornillito, con la batería conectada y sin la placa. "
+                 "El divisor va fuera de la placa: una resistencia de 100 kΩ desde la salida del interruptor "
+                 "hasta un punto medio, y otra de 100 kΩ desde ese punto a GND. Del punto medio sale un cable, "
+                 "con funda termorretráctil, que entra por detrás en N14 y se suelda por delante.",
+                 "detrás", ["N14"], ["N14"], fuera=[["divisor", "medio"]])
+        elif t == "Primera prueba":
+            paso(g, "prueba", "Primera prueba", s["text"], "delante")
+        else:  # pasos de puentes o de cables: uno a uno
+            for a, b in s.get("bridges", []):
+                net, why = next((n, w) for x, y, n, w in BRIDGES if (x, y) == (a, b))
+                puente(g, a, b, net, why)
+            for a, b in s.get("wires", []):
+                net, why = next((n, w) for x, y, n, w in WIRES if (x, y) == (a, b))
+                cable(g, a, b, net, why)
+    return out

@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montaje de la placa</title>
+<meta name="claude:search" content="Guía en 3D para soldar una placa perforada paso a paso, como unas instrucciones de LEGO: cada paso es un solo puente, cable o pieza. La placa gira sola a la cara donde trabajas, el cable crece por su camino y un soldador va punto por punto dejando gotas de estaño. Se puede girar con el dedo, marcar pasos como hechos y saltar a cualquiera.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, one thing at a time, nothing to decode
+   IDEA LEGO/IKEA building instructions on a teal silicone soldering mat
+   PICTURE the board in 3D; each step grows its cable and a soldering iron drops solder point by point
+   COLOUR mat teal #17535f as the stage, white step card, highlight yellow #ffcf3f, wire colours per connection
+   TYPE Barlow Condensed for step numbers and titles + Barlow
+   LAYOUT laptop: 3D stage left, step card right; phone: header, 3D (50svh), card, fixed bottom nav */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1416);--ink:light-dark(#121a1c,#e6edef);--mute:light-dark(#566468,#9eb0b5);--line:light-dark(#dde5e7,#263135);--panel:light-dark(#f2f6f7,#162024);--mat:#17535f;--hi:#ffcf3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--mat);color:#e9f4f6;padding:12px max(4vw,16px) 0}
+.top .in{max-width:1400px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(26px,3.4vw,36px)}
+.top p{margin:0;color:#bcd8dd;font-size:15px}
+.bar{max-width:1400px;margin:10px auto 0;height:6px;background:#0f3c45;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hi);width:0;transition:width .3s}
+</style>
+<header class="top"><div class="in"><h1>Montaje de la placa</h1><p id="cuenta">Cargando…</p></div><div class="bar"><i id="prog"></i></div></header>
+
+<style>
+.work{max-width:1400px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:960px){.work{grid-template-columns:minmax(0,1fr) minmax(0,420px);padding:16px max(2vw,16px);gap:20px}}
+.stage{position:relative;height:50svh;min-height:300px;background:var(--mat);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:24px 24px;overflow:hidden;touch-action:none}
+@media(min-width:960px){.stage{height:calc(100svh - 120px);min-height:520px;border-radius:14px;position:sticky;top:12px}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-140%);background:#111;color:#fff;font:600 13px Barlow,sans-serif;padding:1px 6px;border-radius:5px;white-space:nowrap;border:1px solid var(--hi)}
+.lab.mod{border-color:#fff;background:#0f3c45}
+.tools{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap}
+.tool{background:rgba(9,34,40,.82);color:#e9f4f6;border:1px solid rgba(255,255,255,.25);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-weight:600}
+.cara{position:absolute;right:10px;top:10px;background:rgba(9,34,40,.82);color:#e9f4f6;border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px}
+.hint{position:absolute;right:10px;bottom:14px;color:#bcd8dd;font-size:13px}
+@media(max-width:520px){.hint{display:none}}
+</style>
+<main class="work">
+<section class="stage" id="stage" aria-label="La placa en 3D: arrastra para girarla, pellizca o usa la rueda para acercar">
+<canvas id="c"></canvas><div id="labels"></div>
+<div class="cara" id="cara">Delante</div>
+<div class="tools"><button class="tool" id="repetir">↻ Repetir</button><button class="tool" id="girar">Dar la vuelta</button></div>
+<div class="hint">Arrastra para girar · rueda o pellizco para acercar</div>
+</section>
+
+<style>
+.card{padding:18px max(4vw,16px) 96px}
+@media(min-width:960px){.card{padding:6px 0 24px}}
+.grupo{color:var(--mute);font-size:14px;margin:0}
+.num{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
+.num b{flex:none;font:700 34px/1 "Barlow Condensed",sans-serif;background:var(--hi);color:#1b1500;border-radius:10px;padding:6px 10px;min-width:56px;text-align:center}
+.num h2{font-size:clamp(26px,3vw,32px)}
+.txt{font-size:17px;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600;font-size:15px;background:var(--panel)}
+.sw{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.3);flex:none}
+.truco{background:light-dark(#fff6d6,#2c2610);border-left:4px solid var(--hi);border-radius:0 10px 10px 0;padding:10px 14px;margin:0 0 12px;font-size:16px}
+.truco b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:19px}
+.mat{margin:0;padding-left:1.1em}.mat li{margin:.3em 0}
+.nav{display:flex;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer;font-weight:600;font-size:17px}
+.btn.pri{background:var(--mat);border-color:var(--mat);color:#fff;flex:1}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.tool:focus-visible,.go:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media(max-width:959px){.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}}
+@media(min-width:960px){.nav{margin-top:6px}}
+.lista{margin-top:22px}
+.lista summary{cursor:pointer;font:700 22px "Barlow Condensed",sans-serif;min-height:44px;display:flex;align-items:center}
+.lista h3{font-size:17px;color:var(--mute);margin:14px 0 4px}
+.lista ol{list-style:none;margin:0;padding:0}
+.go{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:7px 6px;min-height:40px;cursor:pointer;border-radius:8px;font-size:15px}
+.go span:first-child{flex:none;width:30px;color:var(--mute);font-weight:600}
+.go.cur{background:var(--mat);color:#fff}.go.cur span:first-child{color:#fff}
+.go.ok span:last-child::after{content:" ✓";color:#2a9d5c;font-weight:700}
+</style>
+<section class="card">
+<p class="grupo" id="grupo"></p>
+<div class="num"><b id="n">1</b><h2 id="titulo"></h2></div>
+<p class="txt" id="texto"></p>
+<div class="chips" id="chips"></div>
+<div id="truco"></div>
+<div class="nav"><button class="btn" id="ant" aria-label="Paso anterior">‹</button><button class="btn pri" id="sig">Hecho, siguiente ›</button></div>
+<details class="lista" id="todos"><summary>Todos los pasos</summary><div id="pasos"></div></details>
+</section>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS = D.cols, P = D.pitch;
+const xy = h => [(COLS.indexOf(h[0]) - 7) * P, D.y_row1 + (+h.slice(1) - 1) * P];
+const run = (a, b) => {
+  const ca = COLS.indexOf(a[0]), ra = +a.slice(1), cb = COLS.indexOf(b[0]), rb = +b.slice(1), o = [];
+  if (ra === rb) { const s = cb >= ca ? 1 : -1; for (let c = ca; c !== cb + s; c += s) o.push(COLS[c] + ra); }
+  else { const s = rb >= ra ? 1 : -1; for (let r = ra; r !== rb + s; r += s) o.push(a[0] + r); }
+  return o;
+};
+const NETC = {'3V3':0xe4312b,'GND':0x2b2b2b,'5V (VIN)':0xff8a00,'D35':0xa0522d,'D16':0x1f5fff,'D17':0x18a340,'D18':0xf5c400,'D23':0xf4f4f4,
+  'D19':0x9b51e0,'D5':0xff4fa3,'D15':0x00b3a4,'D2':0x22c3e6,'D4':0x8a8f98,'D27':0xd63ad6,'D26':0x6fd0a0,'D25':0xc08a2c,'D33':0x7a8cff};
+const hex = n => '#' + (NETC[n] ?? 0x888888).toString(16).padStart(6, '0');
+const netOf = h => D.nets[h] || '';
+const MATERIAL = ['Soldador de punta fina (a unos 330 °C) y estaño de 0,8 mm con flux',
+  'Hilo desnudo para los puentes: patas de resistencia sobrantes o hilo rígido de 0,5 mm',
+  'Cable fino con funda (wire-wrap de 30 AWG), pelacables y alicate de corte',
+  'Cinta de carrocero y una tira de cartón de 1,5 mm', 'Polímetro con pitido de continuidad',
+  'Si puedes: una «tercera mano» con lupa para sujetar la placa'];
+const PASOS = [{tipo:'intro', grupo:-1, titulo:'Antes de empezar', cara:'delante', agujeros:[], soldar:[],
+  texto:'Cada paso es una sola cosa. La placa gira sola hacia la cara en la que trabajas y el dibujo enseña dónde va todo; los agujeros que tocan llevan un aro amarillo y su nombre (columna A–N y fila 1–39, como en los barcos). Arrastra para girar la placa y pellizca para acercar. Cuando lo tengas, pulsa «Hecho, siguiente».'}].concat(D.micro);
+const NG = D.steps.map(s => s.title);
+
+// ---------------------------------------------------------------- escena
+const stage = document.getElementById('stage'), canvas = document.getElementById('c');
+const R = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4a50, 0.75));
+const sol = new THREE.DirectionalLight(0xffffff, 0.75); sol.position.set(40, 80, 120); scene.add(sol);
+const sol2 = new THREE.DirectionalLight(0xffffff, 0.45); sol2.position.set(-60, 40, -120); scene.add(sol2);
+const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color, roughness: 0.6, metalness: 0}, o));
+// Metal mate: sin reflejos del entorno, el metal muy brillante se vería negro.
+const mTin = M(0xdfe4e7, {metalness: 0.3, roughness: 0.4}), mGold = M(0xe0be55, {metalness: 0.3, roughness: 0.35});
+const mBrillo = M(0xffe08a, {emissive: 0x8a6200, roughness: 0.4});  // lo que se pone en este paso
+const mBlack = M(0x18191b), mHole = M(0x07150c);
+const Z = 0.8;  // media placa (1,6 mm)
+const B = D.board, cut = D.y_row1 + 2 * P + P / 2, nx0 = xy('B3')[0] + P / 2, nx1 = xy('N3')[0] - P / 2;
+
+// placa con las esquinas recortadas
+{
+  const s = new THREE.Shape();
+  s.moveTo(nx0, B.y0); s.lineTo(nx1, B.y0); s.lineTo(nx1, cut); s.lineTo(B.x1, cut); s.lineTo(B.x1, B.y1);
+  s.lineTo(B.x0, B.y1); s.lineTo(B.x0, cut); s.lineTo(nx0, cut); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, {depth: 2 * Z, bevelEnabled: false});
+  g.translate(0, 0, -Z);
+  scene.add(new THREE.Mesh(g, M(0x2b7a46, {roughness: 0.75})));
+}
+const notch = new Set(D.notches);
+const HOLES = []; for (const c of COLS) for (let r = 1; r <= D.rows; r++) if (!notch.has(c + r)) HOLES.push(c + r);
+const cylZ = (r, h, seg = 16) => { const g = new THREE.CylinderGeometry(r, r, h, seg); g.rotateX(Math.PI / 2); return g; };
+const mat4 = new THREE.Matrix4();
+{
+  const pads = new THREE.InstancedMesh(cylZ(0.85, 2 * Z + 0.06), mTin, HOLES.length);
+  const holes = new THREE.InstancedMesh(cylZ(0.42, 2 * Z + 0.12, 10), mHole, HOLES.length);
+  HOLES.forEach((h, i) => { const [x, y] = xy(h); mat4.makeTranslation(x, y, 0); pads.setMatrixAt(i, mat4); holes.setMatrixAt(i, mat4); });
+  scene.add(pads, holes);
+}
+// letras de las columnas y números de las filas, fuera del borde
+function textoSprite(t, alto, color = '#e9f4f6', fondo = null) {
+  const c = document.createElement('canvas'), k = c.getContext('2d');
+  k.font = '600 64px Barlow, sans-serif';
+  const w = Math.ceil(k.measureText(t).width) + 24;
+  c.width = w; c.height = 84;
+  const x = c.getContext('2d');
+  if (fondo) { x.fillStyle = fondo; x.fillRect(0, 0, w, 84); }
+  x.font = '600 64px Barlow, sans-serif'; x.fillStyle = color; x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.fillText(t, w / 2, 44);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false, transparent: true}));
+  s.scale.set(alto * w / 84, alto, 1);
+  return s;
+}
+COLS.split('').forEach((c, i) => { const s = textoSprite(c, 2.4); s.position.set((i - 7) * P, B.y1 + 2.2, 0); scene.add(s); });
+for (let r = 1; r <= D.rows; r += 1) {
+  if (r > 3 && r < 37 && r % 2 === 0 && r !== 38) continue;  // una sí y otra no en el medio, para no amontonar
+  const s = textoSprite(String(r), 2.1), y = D.y_row1 + (r - 1) * P;
+  s.position.set(B.x0 - 2.6, y, 0); scene.add(s);
+  const s2 = textoSprite(String(r), 2.1); s2.position.set(B.x1 + 2.6, y, 0); scene.add(s2);
+}
+
+// ---------------------------------------------------------------- piezas
+const paso = {};  // en qué paso pequeño aparece cada cosa
+PASOS.forEach((p, i) => {
+  if (p.tipo === 'esp32' || p.tipo === 'botones' || p.tipo === 'pantalla' || p.tipo === 'patas') paso[p.tipo] = paso[p.tipo] ?? i;
+  if (p.a_b) paso[p.tipo + p.a_b.join('-')] = i;
+  (p.fuera || []).forEach(f => paso['fuera' + f.join(':')] = i);
+  if (p.tipo === 'gotas') paso.gotas = i;
+});
+const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+
+// ESP32 por detrás, con el chip hacia atrás
+const esp = new THREE.Group();
+{
+  const [x0, x1] = D.esp32.x, [y0, y1] = D.esp32.y, top = -Z - 2.5;
+  const pcb = box(x1 - x0, y1 - y0 - 0.7, 1.6, M(0x1d2733)); pcb.position.set(0, (y0 + 0.7 + y1) / 2, top - 0.8); esp.add(pcb);
+  const can = box(18, 25.5, 3, M(0xb9c0c6, {metalness: 0.3, roughness: 0.35})); can.position.set(0, y1 - 14.5, top - 1.6 - 1.5); esp.add(can);
+  const ant = box(18, 5.5, 0.6, M(0x26303c)); ant.position.set(0, y1 - 1.5 - 2.7, top - 1.9); esp.add(ant);
+  const usb = box(9, 7.3, 3.2, M(0xc9ced2, {metalness: 0.3, roughness: 0.35})); usb.position.set(0, y0 + 3.6, top - 1.6 - 1.6); esp.add(usb);
+  for (const bx of [-10, 10]) { const b = box(3.5, 4, 1.4, M(0xdadada)); b.position.set(bx, y0 + 4, top - 2.3); esp.add(b); }
+  for (const cx of [-12.7, 12.7]) {
+    const ya = xy('C4')[1], yb = xy('C18')[1];
+    const h = box(2.5, yb - ya + 2.54, 2.5, mBlack); h.position.set(cx, (ya + yb) / 2, -Z - 1.25); esp.add(h);
+  }
+  const lab = textoSprite('ESP32', 3.5, '#1b1b1b'); lab.position.set(0, y1 - 14.5, top - 4.7); esp.add(lab);
+}
+const pins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.64, 0.64, 1), mGold, 30);
+const espHoles = [];
+D.parts.filter(p => p.part === 'esp32').forEach(p => espHoles.push(p.hole));
+function ponerPines(largo) {
+  espHoles.forEach((h, i) => {
+    const [x, y] = xy(h), z0 = -Z - 2.5, z1 = Z + largo;
+    mat4.makeScale(1, 1, z1 - z0).premultiply(new THREE.Matrix4().makeTranslation(x, y, (z0 + z1) / 2));
+    pins.setMatrixAt(i, mat4);
+  });
+  pins.instanceMatrix.needsUpdate = true;
+}
+esp.add(pins);
+scene.add(esp);
+
+// botones levantados 1,5 mm, con cartón debajo mientras se sueldan
+const botones = new THREE.Group();
+for (const b of D.buttons) {
+  const [cx, cy] = b.center, g = new THREE.Group(), z0 = Z + 1.5;
+  const cuerpo = box(12, 12, 3.6, M(0x2d2f33)); cuerpo.position.set(cx, cy, z0 + 1.8); g.add(cuerpo);
+  const act = new THREE.Mesh(cylZ(3.4, 1.6, 24), M(0x9aa0a6)); act.position.set(cx, cy, z0 + 4.4); g.add(act);
+  for (const h of b.legs) { const [x, y] = xy(h); const l = box(0.8, 0.5, 4.2, mTin); l.position.set(x, y, Z + 0.3 - 0.6); g.add(l); }
+  const t = textoSprite(b.name === '-' ? '−' : b.name === '<' ? '←' : b.name, 3.2, '#ffffff'); t.position.set(cx, cy, z0 + 6); g.add(t);
+  botones.add(g);
+}
+scene.add(botones);
+const carton = box(30, 33, 1.5, M(0xc7a46b, {roughness: 0.95})); carton.position.set(-0.5, 21, Z + 0.75); scene.add(carton);
+
+// pantalla sobre su tira de 7 pines
+const pantalla = new THREE.Group();
+{
+  const [dy0, dy1] = D.display.y, [gy0, gy1] = D.display.glass_y, w = D.display.w;
+  const tira = box(7 * P, 2.5, 2.5, mBlack); tira.position.set(0, xy('H39')[1], Z + 1.25); pantalla.add(tira);
+  for (const h of Object.keys(D.parts.reduce((o, p) => (p.part === 'pantalla' && (o[p.hole] = 1), o), {}))) {
+    const [x, y] = xy(h); const pin = box(0.64, 0.64, 7.5, mGold); pin.position.set(x, y, Z + 2.5 - 3.6); pantalla.add(pin);
+  }
+  const pcb = box(w, dy1 - dy0, 1.6, M(0x1a3d7a)); pcb.position.set(0, (dy0 + dy1) / 2, Z + 2.5 + 0.8); pantalla.add(pcb);
+  const vidrio = box(34, gy1 - gy0, 1.4, M(0x0b0d10, {roughness: 0.15, metalness: 0.2})); vidrio.position.set(0, (gy0 + gy1) / 2, Z + 2.5 + 1.6 + 0.7); pantalla.add(vidrio);
+  const t = textoSprite('pantalla', 4, '#cfe0ff'); t.position.set(0, (gy0 + gy1) / 2, Z + 6.5); pantalla.add(t);
+}
+scene.add(pantalla);
+
+// módulos que van fuera de la placa (detrás)
+const MODS = {
+  sd: {pos: [-38, 38, -9], tam: [18, 18], color: 0x1f4fa8, nombre: 'lector SD'},
+  gps: {pos: [-30, 112, -9], tam: [18, 18], color: 0x16202a, nombre: 'GPS L76K'},
+  mt3608: {pos: [36, 14, -9], tam: [17, 37], color: 0x1f4fa8, nombre: 'MT3608'},
+  divisor: {pos: [36, 48, -7], tam: [10, 6], color: 0xe8d7b0, nombre: 'divisor'},
+};
+const modulos = {};
+for (const [k, m] of Object.entries(MODS)) {
+  const g = new THREE.Group();
+  if (k === 'divisor') {
+    for (const dx of [-3, 3]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 6, 12), M(0xd9c79a)); r.rotation.z = Math.PI / 2; r.position.set(m.pos[0] + dx, m.pos[1], m.pos[2]); g.add(r); }
+  } else {
+    const b = box(m.tam[0], m.tam[1], 1.6, M(m.color)); b.position.set(...m.pos); g.add(b);
+    if (k === 'gps') { const pa = box(12, 12, 4, M(0xc8b48a)); pa.position.set(m.pos[0], m.pos[1], m.pos[2] - 2.8); g.add(pa); }
+    if (k === 'mt3608') { const co = box(7, 7, 4, M(0x333333)); co.position.set(m.pos[0], m.pos[1] + 4, m.pos[2] - 2.8); g.add(co); }
+    if (k === 'sd') { const so = box(14, 13, 2, M(0xb9c0c6, {metalness: 0.3})); so.position.set(m.pos[0], m.pos[1] - 1, m.pos[2] - 1.8); g.add(so); }
+  }
+  const t = textoSprite(m.nombre, 3.4, '#ffffff', 'rgba(9,34,40,.8)'); t.position.set(m.pos[0], m.pos[1] + m.tam[1] / 2 + 4, m.pos[2]); g.add(t);
+  modulos[k] = g; scene.add(g);
+}
+const NCOLOR = {blanco: 0xf2f2f2, naranja: 0xff8a00, 'marrón': 0x7a4a24, azul: 0x1f5fff, verde: 0x18a340};
+
+// ---------------------------------------------------------------- cables, puentes y gotas
+function esquinas(pts, r = 1.1) {  // polilínea con las esquinas redondeadas
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const d1 = b.clone().sub(a), d2 = c.clone().sub(b), l1 = d1.length(), l2 = d2.length();
+    const k = Math.min(r, l1 / 2, l2 / 2);
+    const p1 = b.clone().addScaledVector(d1.normalize(), -k), p2 = b.clone().addScaledVector(d2.normalize(), k);
+    for (let t = 0; t <= 1.001; t += 0.25) out.push(new THREE.Vector3().copy(p1).multiplyScalar((1 - t) ** 2).addScaledVector(b, 2 * t * (1 - t)).addScaledVector(p2, t * t));
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function tubo(pts, radio, mat) {
+  const curve = new THREE.CatmullRomCurve3(esquinas(pts), false, 'centripetal');
+  const seg = Math.max(24, Math.ceil(curve.getLength() * 2));
+  const g = new THREE.TubeGeometry(curve, seg, radio, 8, false);
+  const m = new THREE.Mesh(g, mat);
+  m.userData = {seg, total: g.index.count, mat};
+  scene.add(m);
+  return m;
+}
+const crecer = (m, f) => m.geometry.setDrawRange(0, Math.floor(Math.max(0, Math.min(1, f)) * m.userData.seg) * 8 * 6);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const items = [];  // {mesh, paso}
+for (const b of D.bridges) {
+  const [xa, ya] = xy(b.a), [xb, yb] = xy(b.b), z = Z + 0.3;
+  const m = tubo([V(xa, ya, -0.2), V(xa, ya, z), V(xb, yb, z), V(xb, yb, 0.2)], 0.34, mTin);
+  items.push({mesh: m, paso: paso['puente' + b.a + '-' + b.b]});
+}
+for (const w of D.wires) {
+  const ruta = w.route.map(([x, y]) => V(x, y, Z + 0.55));
+  const [xa, ya] = xy(w.a), [xb, yb] = xy(w.b), pant = w.a.endsWith('38');
+  const pts = [V(xa, ya, pant ? -Z - 1.6 : -Z - 0.3), V(xa, ya, Z + 0.55), ...ruta.slice(1, -1), V(xb, yb, Z + 0.55), V(xb, yb, -Z - 0.3)];
+  const m = tubo(pts, 0.45, M(NETC[w.net] ?? 0x888888, {roughness: 0.5}));
+  items.push({mesh: m, paso: paso['cable' + w.a + '-' + w.b]});
+}
+const fueraCable = {};
+for (const o of D.offboard) {
+  const mod = MODS[o.part], [hx, hy] = xy(o.hole);
+  const k = D.offboard.filter(q => q.part === o.part).indexOf(o);
+  const sx = mod.pos[0] + (k - 2) * 2.4, sy = mod.pos[1] - mod.tam[1] / 2 + 1;
+  const col = NCOLOR[o.note] ?? NETC[netOf(o.hole)] ?? 0x888888;
+  const pts = [V(sx, sy, mod.pos[2]), V(sx, sy - 3, mod.pos[2]), V(hx + (hx < 0 ? -4 : 4), hy, -6), V(hx, hy, -3), V(hx, hy, Z + 0.9)];
+  const m = tubo(pts, 0.5, M(col, {roughness: 0.5}));
+  fueraCable[o.part + ':' + o.pin] = m;
+  items.push({mesh: m, paso: paso['fuera' + o.part + ':' + o.pin]});
+}
+// gotas de estaño: {x, y, cara, paso, largo}
+const gotas = [];
+PASOS.forEach((p, i) => {
+  if (p.tipo === 'gotas') for (const [a, b] of p.gotas) { const [x, ya] = xy(a), yb = xy(b)[1]; gotas.push({x, y: (ya + yb) / 2, z: -Z - 0.35, paso: i, largo: yb - ya + 1.4, h: a}); }
+  else for (const h of p.soldar) { const [x, y] = xy(h); gotas.push({x, y, z: Z + 0.3, paso: i, largo: 1.6, h}); }  // todo se suelda por delante
+});
+const gotasMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.85, 14, 10), M(0xf2f4f6, {metalness: 0.25, roughness: 0.25}), gotas.length);
+scene.add(gotasMesh);
+function ponerGotas(i, hechasDelPaso) {
+  let n = 0;
+  for (const g of gotas) {
+    const visible = g.paso < i || (g.paso === i && hechasDelPaso.has(g.h));
+    if (!visible) continue;
+    mat4.makeScale(1.1, g.largo / 1.6, 0.55).premultiply(new THREE.Matrix4().makeTranslation(g.x, g.y, g.z));
+    gotasMesh.setMatrixAt(n++, mat4);
+  }
+  gotasMesh.count = n;
+  gotasMesh.instanceMatrix.needsUpdate = true;
+}
+
+// aros amarillos en los agujeros del paso
+const aros = new THREE.InstancedMesh(new THREE.TorusGeometry(1.35, 0.22, 8, 24), new THREE.MeshBasicMaterial({color: 0xffcf3f, transparent: true}), 64);
+aros.count = 0; scene.add(aros);
+
+// soldador y puntas del polímetro
+const soldador = new THREE.Group();
+{
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.55, 5, 16), mTin); punta.rotation.x = Math.PI; punta.position.y = 2.5; soldador.add(punta);
+  const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 22, 16), mTin); eje.position.y = 16; soldador.add(eje);
+  const mango = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.2, 36, 20), M(0xe0532a)); mango.position.y = 45; soldador.add(mango);
+}
+soldador.visible = false; scene.add(soldador);
+const sondas = [0xd8262b, 0x1b1b1b].map(c => {
+  const g = new THREE.Group();
+  const aguja = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.05, 6, 8), mTin); aguja.position.y = 3; g.add(aguja);
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.5, 30, 16), M(c)); cuerpo.position.y = 21; g.add(cuerpo);
+  g.visible = false; scene.add(g); return g;
+});
+// apunta un objeto «hacia abajo» (su eje Y) al punto p desde la dirección dir
+const UP = V(0, 1, 0);
+function apuntar(obj, p, dir) { obj.position.copy(p); obj.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); }
+
+// ---------------------------------------------------------------- cámara: sigue al paso, se puede girar con el dedo
+let objetivo = V(-1.27, 50, 0), dist = 160, yaw = 0, pitch = -0.35;
+let deseo = {objetivo: objetivo.clone(), dist, yaw, pitch}, manual = false;
+function encuadre(p, cara) {
+  const pts = [];
+  p.agujeros.forEach(h => { const [x, y] = xy(h); pts.push([x, y]); });
+  (p.ruta || []).forEach(q => pts.push(q));
+  if (p.tipo === 'fuera') (p.fuera || []).forEach(([part]) => pts.push(MODS[part].pos));
+  if (p.tipo === 'pantalla') pts.push([-18.5, D.display.y[0]], [18.5, D.display.y[1]]);
+  if (p.tipo === 'esp32' || p.tipo === 'patas') pts.push([D.esp32.x[0], D.esp32.y[0]], [D.esp32.x[1], D.esp32.y[1]]);
+  if (!pts.length || p.tipo === 'intro' || p.tipo === 'prueba') return {objetivo: V(-1.27, 50.7, 0), dist: 165, yaw: cara === 'detrás' ? Math.PI + 0.5 : 0.5, pitch: -0.45};
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const tam = Math.max(x1 - x0, (y1 - y0) * 0.8, 16), asp = stage.clientWidth / Math.max(1, stage.clientHeight);
+  return {objetivo: V((x0 + x1) / 2, (y0 + y1) / 2, 0), dist: Math.min(220, tam * (asp < 1 ? 2.6 : 1.9) + 18),
+          yaw: cara === 'detrás' ? Math.PI + 0.12 : 0.12, pitch: -0.42};
+}
+const giro = (de, a) => de + Math.atan2(Math.sin(a - de), Math.cos(a - de));  // el ángulo equivalente más cerca
+function ponerCamara() {
+  const c = Math.cos(pitch);
+  cam.position.set(objetivo.x + dist * c * Math.sin(yaw), objetivo.y + dist * Math.sin(pitch), objetivo.z + dist * c * Math.cos(yaw));
+  cam.lookAt(objetivo);
+  const atras = Math.cos(yaw) < 0;
+  document.getElementById('cara').textContent = atras ? 'Detrás (cara del ESP32)' : 'Delante (cara de la pantalla)';
+}
+{
+  const ptr = new Map();
+  let ult = null;
+  stage.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => {
+    if (!ptr.has(e.pointerId)) return;
+    const [px, py] = ptr.get(e.pointerId);
+    if (ptr.size === 1) {
+      manual = true;
+      deseo.yaw -= (e.clientX - px) * 0.008;
+      deseo.pitch = Math.max(-1.4, Math.min(1.4, deseo.pitch - (e.clientY - py) * 0.008));
+    }
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) {
+      const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (ult) { manual = true; deseo.dist = Math.max(25, Math.min(260, deseo.dist * ult / d)); }
+      ult = d;
+    }
+  });
+  const fin = e => { ptr.delete(e.pointerId); if (ptr.size < 2) ult = null; };
+  stage.addEventListener('pointerup', fin); stage.addEventListener('pointercancel', fin);
+  stage.addEventListener('wheel', e => { e.preventDefault(); manual = true; deseo.dist = Math.max(25, Math.min(260, deseo.dist * (1 + e.deltaY * 0.001))); }, {passive: false});
+}
+
+// ---------------------------------------------------------------- pasos
+let i = 0, t0 = 0, tl = [], hechasDelPaso = new Set(), vistaGotas = 0;
+let hechos = new Set(), pasoActual = 0;
+try { hechos = new Set(JSON.parse(localStorage.getItem('guia-placa-gps') || '[]')); i = +(localStorage.getItem('guia-placa-gps-paso') || 0) || 0; } catch (e) {}
+const guardar = () => { try { localStorage.setItem('guia-placa-gps', JSON.stringify([...hechos])); localStorage.setItem('guia-placa-gps-paso', String(i)); } catch (e) {} };
+
+function estadoBase() {  // todo lo de pasos anteriores, hecho; lo de después, escondido
+  const i = PASOS[pasoActual].tipo === 'intro' ? PASOS.length : pasoActual;  // la portada: la placa terminada
+  esp.visible = i >= (paso.esp32 ?? 1e9); esp.position.z = 0;
+  ponerPines(i > (paso.patas ?? 1e9) ? 0.6 : 2.2);
+  botones.visible = i >= (paso.botones ?? 1e9); botones.position.z = 0;
+  carton.visible = false;
+  pantalla.visible = i >= (paso.pantalla ?? 1e9); pantalla.position.z = 0;
+  for (const it of items) {
+    it.mesh.visible = it.paso <= i;
+    crecer(it.mesh, it.paso < i ? 1 : 0);
+    it.mesh.material = it.paso === i ? mBrillo : it.mesh.userData.mat;  // lo nuevo, en amarillo
+  }
+  for (const [k, g] of Object.entries(modulos)) {
+    const desde = Math.min(...PASOS.map((p, j) => (p.fuera || []).some(f => f[0] === k) ? j : 1e9));
+    g.visible = i >= desde;
+  }
+  hechasDelPaso = new Set();
+  ponerGotas(i, hechasDelPaso);
+  vistaGotas = i;
+  soldador.visible = false; sondas.forEach(s => s.visible = false);
+}
+
+// La animación de cada paso: una lista de tramos {dur, fn(f)} uno detrás de otro.
+function animacion(p) {
+  const t = [], cara = p.cara, fr = cara === 'detrás' ? -1 : 1;
+  const cam1 = encuadre(p, cara);
+  t.push({dur: 0.9, fn: () => { if (!manual) Object.assign(deseo, cam1, {yaw: giro(yaw, cam1.yaw)}); }});
+  const visitar = (holes, lado, durPunto = 0.45) => {
+    const s = lado === 'detrás' ? -1 : 1, dir = V(0.25, 0.55, s).normalize();
+    for (const h of holes) {
+      const [x, y] = xy(h), punto = V(x, y, s * (Z + 0.35));
+      t.push({dur: durPunto, fn: f => { soldador.visible = true; apuntar(soldador, punto.clone().addScaledVector(dir, (1 - Math.min(1, f * 2)) * 6), dir); if (f > 0.6) { hechasDelPaso.add(h); ponerGotas(vistaGotas, hechasDelPaso); } }});
+    }
+    t.push({dur: 0.3, fn: () => { soldador.visible = false; }});
+  };
+  const crecerItems = (meshes, dur) => meshes.forEach(m => t.push({dur, fn: f => { m.visible = true; crecer(m, f); }}));
+  switch (p.tipo) {
+    case 'esp32': t.push({dur: 1.6, fn: f => { esp.visible = true; esp.position.z = -30 * (1 - f) ** 2; }}); break;
+    case 'patas': visitar(p.soldar, 'delante', 0.16); t.push({dur: 0.6, fn: f => ponerPines(2.2 - 1.6 * f)}); break;
+    case 'botones':
+      t.push({dur: 0.6, fn: f => { carton.visible = true; carton.position.z = Z + 0.75 + 20 * (1 - f); }});
+      t.push({dur: 1.2, fn: f => { botones.visible = true; botones.position.z = 25 * (1 - f) ** 2; }});
+      visitar(p.soldar, 'delante', 0.2);
+      t.push({dur: 0.6, fn: f => { carton.position.y = 21 - 45 * f; if (f >= 1) carton.visible = false; }});
+      break;
+    case 'puente': crecerItems(items.filter(it => it.paso === i).map(it => it.mesh), 0.9); visitar(p.soldar, 'delante'); break;
+    case 'cable': crecerItems(items.filter(it => it.paso === i).map(it => it.mesh), 1.8); visitar(p.soldar, 'delante'); break;
+    case 'fuera': {
+      crecerItems((p.fuera || []).map(f => fueraCable[f.join(':')]).filter(Boolean), 0.7);
+      const cam2 = encuadre({agujeros: p.agujeros, tipo: 'x'}, 'delante');
+      t.push({dur: 1.0, fn: () => { if (!manual) Object.assign(deseo, cam2, {yaw: giro(yaw, cam2.yaw)}); }});
+      visitar(p.soldar, 'delante');
+      break;
+    }
+    case 'pantalla': t.push({dur: 1.4, fn: f => { pantalla.visible = true; pantalla.position.z = 30 * (1 - f) ** 2; }}); break;
+    case 'gotas': visitar(p.agujeros.filter((h, k) => k % 2 === 0), 'detrás', 0.5);
+      t.push({dur: 0.01, fn: () => { p.agujeros.forEach(h => hechasDelPaso.add(h)); ponerGotas(vistaGotas, hechasDelPaso); }}); break;
+    case 'comprobar': {
+      const dirs = [V(-0.5, 0.6, 1), V(0.5, 0.6, 1)];
+      t.push({dur: 1.0, fn: f => p.sondas.forEach((h, k) => { const [x, y] = xy(h); sondas[k].visible = true; apuntar(sondas[k], V(x, y, Z + 0.2).addScaledVector(dirs[k].clone().normalize(), (1 - f) * 25), dirs[k]); })});
+      break;
+    }
+    case 'placa': t.push({dur: 1.5, fn: f => { aros.material.color.setHex(Math.sin(f * 12) > 0 ? 0xff4a1c : 0xffcf3f); }}); break;
+    case 'intro':
+    case 'prueba': t.push({dur: 8, fn: f => { if (!manual) deseo.yaw = 0.5 + f * Math.PI * 2; }}); break;
+  }
+  return t;
+}
+
+function pintarAros(p) {
+  const lado = p.cara === 'detrás' ? -1 : 1, hs = p.agujeros.slice(0, 64);
+  hs.forEach((h, k) => { const [x, y] = xy(h); mat4.makeTranslation(x, y, lado * (Z + 0.25)); aros.setMatrixAt(k, mat4); });
+  aros.count = hs.length; aros.instanceMatrix.needsUpdate = true;
+  aros.material.color.setHex(0xffcf3f);
+}
+
+// Etiquetas de los agujeros (las proyecta cada fotograma)
+const labels = document.getElementById('labels');
+let etiquetas = [];
+function ponerEtiquetas(p) {
+  labels.textContent = '';
+  etiquetas = [];
+  let hs = p.agujeros;
+  if (hs.length > 10) hs = [hs[0], hs[hs.length - 1]];
+  const pin = {};
+  (p.fuera || []).forEach(([part, n]) => D.offboard.filter(o => o.part === part && o.pin === n).forEach(o => pin[o.hole] = (pin[o.hole] ? pin[o.hole] + ' + ' : '') + n));
+  const lado = p.cara === 'detrás' ? -1 : 1;
+  for (const h of hs) {
+    const el = document.createElement('div');
+    el.className = 'lab';
+    el.textContent = pin[h] ? `${h} · ${pin[h]}` : h;
+    labels.appendChild(el);
+    const [x, y] = xy(h);
+    etiquetas.push({el, v: V(x, y, lado * (Z + 0.5))});
+  }
+}
+const tmp = new THREE.Vector3();
+function moverEtiquetas() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  for (const e of etiquetas) {
+    tmp.copy(e.v).project(cam);
+    const fuera = tmp.z > 1 || tmp.x < -1.1 || tmp.x > 1.1 || tmp.y < -1.1 || tmp.y > 1.1;
+    e.el.style.display = fuera ? 'none' : '';
+    e.el.style.left = ((tmp.x + 1) / 2 * w) + 'px';
+    e.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+  }
+}
+
+function tarjeta() {
+  const p = PASOS[i];
+  document.getElementById('grupo').textContent = p.grupo >= 0 ? `Parte ${p.grupo + 1} de ${NG.length}: ${NG[p.grupo]}` : 'Lo que necesitas';
+  document.getElementById('n').textContent = i;
+  document.getElementById('titulo').textContent = p.titulo;
+  document.getElementById('texto').textContent = p.texto;
+  const ch = [];
+  if (p.corta_mm) ch.push(`<span class="chip">✂ Corta ${p.corta_mm} mm${p.tipo === 'puente' ? ' de hilo desnudo' : ' de cable'}</span>`);
+  if (p.red) ch.push(`<span class="chip"><span class="sw" style="background:${hex(p.red)}"></span>${esc(D.nombre_red[p.red] || p.red)}</span>`);
+  if (p.soldar.length) ch.push(`<span class="chip">● ${p.soldar.length} ${p.soldar.length === 1 ? 'soldadura' : 'soldaduras'} ${p.tipo === 'gotas' ? 'detrás' : 'delante'}</span>`);
+  document.getElementById('chips').innerHTML = ch.join('');
+  document.getElementById('truco').innerHTML = p.tipo === 'intro'
+    ? `<div class="truco"><b>Lo que necesitas</b><ul class="mat">${MATERIAL.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`
+    : p.truco ? `<div class="truco"><b>Cómo se hace</b>${esc(p.truco)}</div>` : '';
+  document.getElementById('ant').disabled = i === 0;
+  document.getElementById('sig').textContent = i === PASOS.length - 1 ? 'Hecho ✓' : i === 0 ? 'Empezar ›' : 'Hecho, siguiente ›';
+  document.getElementById('cuenta').textContent = `Paso ${i} de ${PASOS.length - 1} · ${hechos.size} hechos`;
+  document.getElementById('prog').style.width = (100 * i / (PASOS.length - 1)) + '%';
+  let html = '', g = -2;
+  PASOS.forEach((q, k) => {
+    if (q.grupo !== g) { if (g !== -2) html += '</ol>'; g = q.grupo; html += `<h3>${esc(g >= 0 ? `${g + 1}. ${NG[g]}` : 'Antes de empezar')}</h3><ol>`; }
+    html += `<li><button class="go${k === i ? ' cur' : ''}${hechos.has(k) ? ' ok' : ''}" data-k="${k}"><span>${k}</span><span>${esc(q.titulo)}</span></button></li>`;
+  });
+  document.getElementById('pasos').innerHTML = html + '</ol>';
+}
+
+function ir(k) {
+  i = pasoActual = Math.max(0, Math.min(PASOS.length - 1, k));
+  manual = false;
+  estadoBase();
+  const p = PASOS[i];
+  pintarAros(p);
+  ponerEtiquetas(p);
+  tl = animacion(p);
+  t0 = performance.now() / 1000;
+  tarjeta();
+  guardar();
+}
+document.getElementById('sig').onclick = () => { hechos.add(i); ir(i + 1); if (i === PASOS.length - 1) tarjeta(); };
+document.getElementById('ant').onclick = () => ir(i - 1);
+document.getElementById('repetir').onclick = () => ir(i);
+document.getElementById('girar').onclick = () => { manual = true; deseo.yaw += Math.PI; };
+document.getElementById('pasos').addEventListener('click', e => { const b = e.target.closest('.go'); if (b) { ir(+b.dataset.k); stage.scrollIntoView({block: 'nearest'}); } });
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') document.getElementById('sig').click(); else if (e.key === 'ArrowLeft') ir(i - 1); });
+
+// ---------------------------------------------------------------- bucle
+function tamano() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  R.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix();
+}
+new ResizeObserver(tamano).observe(stage);
+tamano();
+const lento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function avanzar(ahora) {
+  let t = ahora - t0;
+  for (const tr of tl) {
+    if (lento) { tr.fn(1); continue; }
+    if (t <= 0) break;
+    tr.fn(Math.min(1, t / tr.dur));
+    t -= tr.dur;
+  }
+}
+let antes = 0;
+function frame(ms) {
+  avanzar(ms / 1000);
+  const dt = Math.min(0.25, (ms - (antes || ms)) / 1000); antes = ms;
+  const k = lento ? 1 : 1 - Math.exp(-dt * 7);
+  objetivo.lerp(deseo.objetivo, k);
+  dist += (deseo.dist - dist) * k; yaw += (deseo.yaw - yaw) * k; pitch += (deseo.pitch - pitch) * k;
+  ponerCamara();
+  aros.material.opacity = 0.65 + 0.35 * Math.sin(ms / 180);
+  R.render(scene, cam);
+  moverEtiquetas();
+  requestAnimationFrame(frame);
+}
+window.__guia = {ir, pasos: PASOS.length, avanzarHasta: segs => { t0 = performance.now() / 1000 - segs; }};
+ir(i);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
