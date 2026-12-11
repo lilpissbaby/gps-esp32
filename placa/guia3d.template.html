@@ -121,6 +121,8 @@ const MATERIAL = ['Soldador de punta fina (a unos 330 °C) y estaño de 0,8 mm c
   'Hilo desnudo para los puentes: patas de resistencia sobrantes o hilo rígido de 0,5 mm',
   'Cable fino con funda (wire-wrap de 30 AWG), pelacables y alicate de corte',
   'Cinta de carrocero y una tira de cartón de 1,5 mm', 'Polímetro con pitido de continuidad',
+  'Batería 803040 de 1000 mAh, cargador TP4056 (el de 6 pines, con protección), interruptor de 3 patas y elevador MT3608',
+  'Dos resistencias de 100 kΩ, funda termorretráctil y cable rojo y negro algo más grueso (24–26 AWG) para la batería',
   'Si puedes: una «tercera mano» con lupa para sujetar la placa'];
 const PASOS = [{tipo:'intro', grupo:-1, titulo:'Antes de empezar', cara:'delante', agujeros:[], soldar:[],
   texto:'Cada paso es una sola cosa. La placa gira sola hacia la cara en la que trabajas y el dibujo enseña dónde va todo; los agujeros que tocan llevan un aro amarillo y su nombre (columna A–N y fila 1–39, como en los barcos). Arrastra para girar la placa y pellizca para acercar. Cuando lo tengas, pulsa «Hecho, siguiente».'}].concat(D.micro);
@@ -254,7 +256,7 @@ scene.add(pantalla);
 const MODS = {
   sd: {pos: [-38, 38, -9], tam: [18, 18], color: 0x1f4fa8, nombre: 'lector SD'},
   gps: {pos: [-30, 112, -9], tam: [18, 18], color: 0x16202a, nombre: 'GPS L76K'},
-  bateria: {pos: [44, -47, -13], tam: [40, 29.2], color: 0xc9ced4, nombre: 'batería 803040', centro: -7},
+  bateria: {pos: [44, -47, -13], tam: [40, 29.2], color: 0xc9ced4, nombre: 'batería 803040', centro: -7},  // 1000 mAh
   tp4056: {pos: [44, -12, -10], tam: [17.6, 28.6], color: 0x1f4fa8, nombre: 'cargador TP4056', centro: -5},
   interruptor: {pos: [76, 5, -10], tam: [8.6, 3.6], color: 0x26282b, nombre: 'interruptor'},
   mt3608: {pos: [44, 22, -10], tam: [36.8, 17.2], color: 0x1f4fa8, nombre: 'MT3608'},
@@ -372,6 +374,12 @@ for (const w of D.power) {
   m.userData.propio = true;  // el rojo y el negro importan: no se pintan de amarillo
   items.push({mesh: m, paso: k});
 }
+// Repaso: una chispa recorre el camino de la corriente, de la batería a N4.
+const caminoCorriente = new THREE.CatmullRomCurve3(
+  ['bateria:+', 'tp4056:B+', 'tp4056:OUT+', 'interruptor:centro', 'interruptor:lado', 'mt3608:VIN+', 'mt3608:OUT+']
+    .map(k => V(...ANCLA[k]).add(V(0, 0, -2.5))).concat([V(...xy('N4'), -4)]), false, 'catmullrom', 0.2);
+const chispa = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({color: 0xffe14a}));
+chispa.visible = false; scene.add(chispa);
 // gotas de estaño: {x, y, cara, paso, largo}
 const gotas = [];
 PASOS.forEach((p, i) => {
@@ -428,6 +436,7 @@ function encuadre(p, cara) {
   (p.ruta || []).forEach(q => pts.push(q));
   if (p.tipo === 'fuera') (p.fuera || []).forEach(([part]) => pts.push(MODS[part].pos));
   (p.energia || []).forEach(par => par.forEach(k => pts.push(ANCLA[k])));
+  if (p.tipo === 'repaso') { Object.values(ANCLA).forEach(a => pts.push(a)); const b = MODS.bateria; pts.push([b.pos[0], b.pos[1] - b.tam[1] / 2 - 8, b.pos[2]]); }
   if (p.tipo === 'ajuste') ['OUT+', 'OUT-', 'VIN+', 'VIN-'].forEach(k => pts.push(ANCLA['mt3608:' + k]));
   if (p.tipo === 'pantalla') pts.push([-18.5, D.display.y[0]], [18.5, D.display.y[1]]);
   if (p.tipo === 'esp32' || p.tipo === 'patas') pts.push([D.esp32.x[0], D.esp32.y[0]], [D.esp32.x[1], D.esp32.y[1]]);
@@ -496,7 +505,7 @@ function estadoBase() {  // todo lo de pasos anteriores, hecho; lo de después, 
   hechasDelPaso = new Set();
   ponerGotas(i, hechasDelPaso);
   vistaGotas = i;
-  soldador.visible = false; sondas.forEach(s => s.visible = false);
+  soldador.visible = false; sondas.forEach(s => s.visible = false); chispa.visible = false;
 }
 
 // La animación de cada paso: una lista de tramos {dur, fn(f)} uno detrás de otro.
@@ -550,6 +559,7 @@ function animacion(p) {
       t.push({dur: 1.2, fn: f => objetivos.forEach((k, n) => { const [x, y, z] = ANCLA[k]; sondas[n].visible = true; apuntar(sondas[n], V(x, y, z - 0.5).addScaledVector(dirs[n].clone().normalize(), (1 - f) * 25), dirs[n]); })});
       break;
     }
+    case 'repaso': t.push({dur: 9, fn: f => { chispa.visible = true; caminoCorriente.getPointAt((f * 3) % 1, chispa.position); }}); break;
     case 'pantalla': t.push({dur: 1.4, fn: f => { pantalla.visible = true; pantalla.position.z = 30 * (1 - f) ** 2; }}); break;
     case 'gotas': visitar(p.agujeros.filter((h, k) => k % 2 === 0), 'detrás', 0.5);
       t.push({dur: 0.01, fn: () => { p.agujeros.forEach(h => hechasDelPaso.add(h)); ponerGotas(vistaGotas, hechasDelPaso); }}); break;
@@ -594,6 +604,11 @@ function ponerEtiquetas(p) {
     labels.appendChild(el);
     const [x, y, z] = ANCLA[k];
     etiquetas.push({el, v: V(x, y, z - 1), dy: k === 'interruptor:centro' ? 24 : 0});
+  }
+  if (p.tipo === 'repaso') for (const [k, papel] of Object.entries(D.papel)) {
+    const el = document.createElement('div'); el.className = 'lab'; el.textContent = papel;
+    labels.appendChild(el); const m = MODS[k];
+    etiquetas.push({el, v: V(m.pos[0], m.pos[1], m.pos[2] - 6), dy: k === 'bateria' ? -26 : 24});  // la batería lleva el nombre en medio
   }
   if (p.tipo === 'ajuste') {
     const el = document.createElement('div'); el.className = 'lab'; el.textContent = 'Gira el tornillo hasta 5,0 V';

@@ -211,6 +211,16 @@ OFFBOARD = [  # (pieza, pata, agujero, color del cable o nota)
 # dónde esté la palanca; se usa el centro y un lado, y el otro lado se queda libre (apagado).
 # El divisor son dos resistencias de 100 kΩ: R1 desde la entrada del MT3608 (después del
 # interruptor) y R2 desde su GND. Sus otras dos patas se unen: el punto medio va a N14.
+BATERIA_MAH = 1000      # la 803040 de mupsim
+CARGA_TP4056_MA = 1000  # lo que trae de fábrica (resistencia R_PROG de 1,2 kΩ): 1C para esta batería, vale
+# Para qué sirve cada módulo de fuera (sale en el repaso de la guía 3D).
+PAPEL = {
+    "bateria": "1000 mAh",
+    "tp4056": "carga por USB-C y protege",
+    "interruptor": "corta el +",
+    "mt3608": "sube a 5 V",
+    "divisor": "mide la batería",
+}
 POWER = [  # (desde, hasta, color del cable, para qué)
     ("bateria:+", "tp4056:B+", "rojo", "Batería al cargador"),
     ("bateria:-", "tp4056:B-", "negro", "Batería al cargador"),
@@ -351,10 +361,10 @@ STEPS = [
               "VIN (M4) con GND. Cada botón: pita entre su cable y GND solo al pulsarlo.",
          holes=["C4", "C5", "M4", "M5"]),
     dict(title="Batería, interruptor y MT3608", side="detrás",
-         text="Ajusta antes el MT3608 a 5,0 V con su tornillito, conectado a la batería y sin la "
-              "placa. Luego OUT+ a N4 y OUT− a N5. El divisor va fuera de la placa: 100 kΩ desde "
-              "la salida del interruptor hasta el punto medio, y 100 kΩ desde el punto medio a GND; "
-              "el punto medio, con funda termorretráctil, a N14.",
+         text="Batería (1000 mAh) → TP4056 (B+ y B−) → OUT+ a la pata del centro del interruptor → "
+              "una pata de un lado a VIN+ del MT3608; OUT− del TP4056 directo a VIN−. Ajusta el MT3608 "
+              "a 5,0 V antes de unirlo a la placa; luego OUT+ a N4 y OUT− a N5. El divisor: 100 kΩ de "
+              "VIN+ al punto medio y 100 kΩ del punto medio a VIN−; el punto medio, con funda, a N14.",
          offboard=_b(("mt3608", "OUT+"), ("mt3608", "OUT-"), ("divisor", "medio"))),
     dict(title="Primera prueba", side="delante",
          text="Primero solo por USB, con la batería desconectada. Abre el Monitor Serie con "
@@ -391,7 +401,7 @@ def to_json():
         wires=[dict(a=a, b=b, net=n, why=w, route=route(a, b)) for a, b, n, w in WIRES],
         offboard=[dict(part=p, pin=n, hole=h, note=c) for p, n, h, c in OFFBOARD],
         nets=nets(), steps=STEPS, micro=micro_pasos(), nombre_red=NOMBRE_RED,
-        power=[dict(a=a, b=b, color=c, why=w) for a, b, c, w in POWER],
+        power=[dict(a=a, b=b, color=c, why=w) for a, b, c, w in POWER], papel=PAPEL,
     )
 
 
@@ -436,6 +446,11 @@ TRUCOS = {
              "juntan, suelda encima un trocito de pata de resistencia.",
     "botones": "Pon la tira de cartón debajo antes de soldar: los botones tienen que quedar levantados "
                "1,5 mm para no tocar las soldaduras del ESP32.",
+    "energia": "Pon antes una gotita de estaño en la punta del cable y otra en la pata del módulo: luego "
+               "basta con juntarlas y tocarlas un segundo con el soldador.",
+    "repaso": "Para cargar, enchufa el USB-C del TP4056, no el del ESP32 (ese no carga la batería). "
+              "Luz roja: cargando; azul o verde: cargada (hora y media, más o menos, desde vacía). Mientras carga "
+              "se calienta un poco: es normal.",
 }
 
 
@@ -559,7 +574,9 @@ def micro_pasos():
                 return [[a, b] for a, b in pares]
             paso(g, "energia", "Batería al cargador TP4056",
                  "Suelda el cable rojo de la batería a B+ del TP4056 y el negro a B− (en algunos pone BAT+ y "
-                 "BAT−). Hazlo de uno en uno y no dejes que los dos cables de la batería se toquen nunca.",
+                 "BAT−). Hazlo de uno en uno y no dejes que los dos cables de la batería se toquen nunca. "
+                 f"Tu batería es de {BATERIA_MAH} mAh y el TP4056 la carga a {CARGA_TP4056_MA // 1000} A: "
+                 "le va bien, no hay que cambiarle nada.",
                  "detrás", energia=ener(("bateria:+", "tp4056:B+"), ("bateria:-", "tp4056:B-")))
             paso(g, "energia", "Interruptor de 3 patas",
                  "La pata del centro es la común: un cable rojo de OUT+ del TP4056 a esa pata. Otro cable rojo "
@@ -587,6 +604,12 @@ def micro_pasos():
                  "Del punto medio sale un cable, con funda termorretráctil tapando las resistencias, que entra "
                  "por detrás en N14 y se suelda por delante. N14 llega al pin D35 del ESP32.",
                  "detrás", ["N14"], ["N14"], fuera=[["divisor", "medio"]])
+            paso(g, "repaso", "Así queda la alimentación",
+                 "La chispa amarilla sigue a la corriente. La batería de 1000 mAh va al TP4056, que la carga "
+                 "por su USB-C y la protege si se vacía del todo o hay un corto. De ahí al interruptor, que "
+                 "solo corta el cable rojo. El MT3608 sube los 3,7 V de la batería a los 5 V que pide el pin "
+                 "VIN del ESP32. Y el divisor le deja medir cuánta batería queda. No sobra nada: un módulo "
+                 "2 en 1 de powerbank puede apagarse solo con lo poco que gasta el GPS.", "detrás")
         elif t == "Primera prueba":
             paso(g, "prueba", "Primera prueba", s["text"], "delante")
         else:  # pasos de puentes o de cables: uno a uno

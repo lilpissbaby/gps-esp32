@@ -346,5 +346,37 @@ class TestAlimentacion(unittest.TestCase):
         self.assertEqual(net("divisor:medio"), net("esp32:D35"))
 
 
+class TestVeredictosAlimentacion(unittest.TestCase):
+    """Lo decidido: el TP4056 se queda y con 1000 mAh su carga de 1 A vale tal cual."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = plan.micro_pasos()
+
+    def paso(self, texto):
+        return next(x for x in self.m if texto in x["titulo"])
+
+    def test_la_carga_del_tp4056_no_pasa_de_1C(self):
+        self.assertEqual(plan.BATERIA_MAH, 1000)
+        self.assertLessEqual(plan.CARGA_TP4056_MA, plan.BATERIA_MAH)
+
+    def test_el_paso_de_la_bateria_dice_que_no_hay_que_cambiar_nada(self):
+        t = self.paso("Batería al cargador")["texto"]
+        self.assertIn("1000 mAh", t)
+        self.assertIn("1 A", t)
+
+    def test_repaso_al_final_de_la_alimentacion(self):
+        titulos = [x["titulo"] for x in self.m]
+        k = titulos.index("Así queda la alimentación")
+        self.assertEqual(self.m[k]["tipo"], "repaso")
+        self.assertEqual(titulos[k - 1], "Cable del divisor a N14")
+        self.assertEqual(self.m[k]["grupo"], self.paso("Batería al cargador")["grupo"])
+        self.assertIn("truco", self.m[k])  # cómo se carga: por el USB-C del TP4056
+
+    def test_cada_modulo_de_la_alimentacion_tiene_su_papel(self):
+        self.assertEqual(set(plan.PAPEL), {"bateria", "tp4056", "interruptor", "mt3608", "divisor"})
+        self.assertEqual(plan.to_json()["papel"], plan.PAPEL)
+
+
 if __name__ == "__main__":
     unittest.main()
