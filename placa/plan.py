@@ -206,6 +206,22 @@ OFFBOARD = [  # (pieza, pata, agujero, color del cable o nota)
 ]
 
 
+# La alimentación, fuera de la placa: batería → cargador TP4056 → interruptor → MT3608 (5 V).
+# El interruptor de 3 patas: la del centro es la común y se une con una de los lados según
+# dónde esté la palanca; se usa el centro y un lado, y el otro lado se queda libre (apagado).
+# El divisor son dos resistencias de 100 kΩ: R1 desde la entrada del MT3608 (después del
+# interruptor) y R2 desde su GND. Sus otras dos patas se unen: el punto medio va a N14.
+POWER = [  # (desde, hasta, color del cable, para qué)
+    ("bateria:+", "tp4056:B+", "rojo", "Batería al cargador"),
+    ("bateria:-", "tp4056:B-", "negro", "Batería al cargador"),
+    ("tp4056:OUT+", "interruptor:centro", "rojo", "Salida del cargador al interruptor"),
+    ("interruptor:lado", "mt3608:VIN+", "rojo", "Del interruptor al elevador"),
+    ("tp4056:OUT-", "mt3608:VIN-", "negro", "GND del cargador al elevador"),
+    ("mt3608:VIN+", "divisor:R1", "", "R1 (100 kΩ) desde la batería ya pasada por el interruptor"),
+    ("mt3608:VIN-", "divisor:R2", "", "R2 (100 kΩ) a GND"),
+]
+
+
 def part_pins():
     parts = {"esp32": esp32_pins(), "pantalla": dict(DISPLAY_PINS)}
     for name in BUTTONS:
@@ -261,6 +277,10 @@ def connectivity():
         union(a, b)
     for part, pin, hole, _ in OFFBOARD:
         union(f"{part}:{pin}", hole)
+    for a, b, _, _ in POWER:
+        if not b.startswith("divisor:"):  # las resistencias no unen sus dos patas
+            union(a, b)
+    union("mt3608:VIN-", "mt3608:OUT-")  # el MT3608 tiene un solo GND
     return find
 
 
@@ -330,7 +350,7 @@ STEPS = [
          text="Sin nada enchufado, en modo continuidad: 3V3 (C4) con GND (C5) no debe pitar, ni "
               "VIN (M4) con GND. Cada botón: pita entre su cable y GND solo al pulsarlo.",
          holes=["C4", "C5", "M4", "M5"]),
-    dict(title="Elevador MT3608 y divisor", side="detrás",
+    dict(title="Batería, interruptor y MT3608", side="detrás",
          text="Ajusta antes el MT3608 a 5,0 V con su tornillito, conectado a la batería y sin la "
               "placa. Luego OUT+ a N4 y OUT− a N5. El divisor va fuera de la placa: 100 kΩ desde "
               "la salida del interruptor hasta el punto medio, y 100 kΩ desde el punto medio a GND; "
@@ -371,6 +391,7 @@ def to_json():
         wires=[dict(a=a, b=b, net=n, why=w, route=route(a, b)) for a, b, n, w in WIRES],
         offboard=[dict(part=p, pin=n, hole=h, note=c) for p, n, h, c in OFFBOARD],
         nets=nets(), steps=STEPS, micro=micro_pasos(), nombre_red=NOMBRE_RED,
+        power=[dict(a=a, b=b, color=c, why=w) for a, b, c, w in POWER],
     )
 
 
@@ -533,13 +554,38 @@ def micro_pasos():
                  "N11 (+) y N12 (←)."),
             ):
                 paso(g, "comprobar", titulo, texto, "delante", sonda, sondas=sonda)
-        elif t == "Elevador MT3608 y divisor":
+        elif t == "Batería, interruptor y MT3608":
+            def ener(*pares):
+                return [[a, b] for a, b in pares]
+            paso(g, "energia", "Batería al cargador TP4056",
+                 "Suelda el cable rojo de la batería a B+ del TP4056 y el negro a B− (en algunos pone BAT+ y "
+                 "BAT−). Hazlo de uno en uno y no dejes que los dos cables de la batería se toquen nunca.",
+                 "detrás", energia=ener(("bateria:+", "tp4056:B+"), ("bateria:-", "tp4056:B-")))
+            paso(g, "energia", "Interruptor de 3 patas",
+                 "La pata del centro es la común: un cable rojo de OUT+ del TP4056 a esa pata. Otro cable rojo "
+                 "de una de las patas de los lados a VIN+ del MT3608. La tercera pata se queda libre: con la "
+                 "palanca hacia ese lado, la corriente no pasa y el GPS está apagado.",
+                 "detrás", energia=ener(("tp4056:OUT+", "interruptor:centro"), ("interruptor:lado", "mt3608:VIN+")))
+            paso(g, "energia", "GND del cargador al MT3608",
+                 "Un cable negro de OUT− del TP4056 a VIN− del MT3608. El GND no pasa por el interruptor: "
+                 "basta con cortar el positivo.",
+                 "detrás", energia=ener(("tp4056:OUT-", "mt3608:VIN-")))
+            paso(g, "ajuste", "Ajusta el MT3608 a 5,0 V",
+                 "Antes de unirlo a la placa: de fábrica puede sacar mucho más de 5 V y quemaría el ESP32. "
+                 "Enciende con el interruptor y pon el polímetro en voltios de continua: punta roja en OUT+ y "
+                 "negra en OUT− del MT3608. Gira el tornillito del cuadradito azul poco a poco hasta que marque "
+                 "5,0 V (a veces hay que darle muchas vueltas antes de que cambie). Apaga.", "detrás")
             fuera(g, ("mt3608",), "Cables del elevador MT3608")
-            paso(g, "fuera", "Divisor de la batería",
-                 "Antes, ajusta el MT3608 a 5,0 V con su tornillito, con la batería conectada y sin la placa. "
-                 "El divisor va fuera de la placa: una resistencia de 100 kΩ desde la salida del interruptor "
-                 "hasta un punto medio, y otra de 100 kΩ desde ese punto a GND. Del punto medio sale un cable, "
-                 "con funda termorretráctil, que entra por detrás en N14 y se suelda por delante.",
+            paso(g, "energia", "Divisor: dos resistencias",
+                 "Sirve para que el GPS sepa cuánta batería queda. El ESP32 no aguanta los 4,2 V de la batería "
+                 "(su límite es 3,3 V), así que dos resistencias iguales le dan la mitad. Suelda una pata de una "
+                 "resistencia de 100 kΩ (R1) a VIN+ del MT3608 y una pata de la otra (R2) a VIN−. Retuerce juntas "
+                 "las dos patas que quedan libres y suéldalas: es el punto medio. Da igual el sentido de las "
+                 "resistencias.",
+                 "detrás", energia=ener(("mt3608:VIN+", "divisor:R1"), ("mt3608:VIN-", "divisor:R2")))
+            paso(g, "fuera", "Cable del divisor a N14",
+                 "Del punto medio sale un cable, con funda termorretráctil tapando las resistencias, que entra "
+                 "por detrás en N14 y se suelda por delante. N14 llega al pin D35 del ESP32.",
                  "detrás", ["N14"], ["N14"], fuera=[["divisor", "medio"]])
         elif t == "Primera prueba":
             paso(g, "prueba", "Primera prueba", s["text"], "delante")

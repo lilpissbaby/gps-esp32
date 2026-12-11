@@ -304,5 +304,47 @@ class TestPasosPequenos(unittest.TestCase):
         self.assertGreaterEqual(len(self.m), 45)
 
 
+class TestAlimentacion(unittest.TestCase):
+    """La batería, el cargador, el interruptor y el divisor no van en la placa, pero se montan igual."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = plan.micro_pasos()
+        cls.t = [x["titulo"] for x in cls.m]
+
+    def i(self, texto):
+        return next(k for k, t in enumerate(self.t) if texto in t)
+
+    def test_cada_cable_de_la_alimentacion_sale_en_un_paso(self):
+        vistos = [tuple(c) for x in self.m for c in x.get("energia", [])]
+        self.assertEqual(sorted(vistos), sorted((a, b) for a, b, _, _ in plan.POWER))
+
+    def test_orden_bateria_interruptor_ajuste_y_placa(self):
+        self.assertLess(self.i("Batería"), self.i("Interruptor"))
+        self.assertLess(self.i("Interruptor"), self.i("Ajusta el MT3608"))
+        self.assertLess(self.i("Ajusta el MT3608"), self.i("Cables del elevador"))
+        self.assertLess(self.i("Cables del elevador"), self.i("Divisor"))
+
+    def test_interruptor_centro_y_un_lado_el_otro_libre(self):
+        patas = {p for a, b, _, _ in plan.POWER for p in (a, b) if p.startswith("interruptor:")}
+        self.assertEqual(patas, {"interruptor:centro", "interruptor:lado"})
+
+    def test_el_divisor_va_despues_del_interruptor(self):
+        # Si colgara antes del interruptor, gastaría batería con el GPS apagado.
+        net = plan.connectivity()
+        r1 = next(a for a, b, _, _ in plan.POWER if b == "divisor:R1")
+        self.assertEqual(net(r1), net("interruptor:lado"))
+        self.assertNotEqual(net(r1), net("interruptor:centro"))
+
+    def test_la_alimentacion_va_unida_como_toca(self):
+        net = plan.connectivity()
+        self.assertEqual(net("bateria:+"), net("tp4056:B+"))
+        self.assertEqual(net("tp4056:OUT+"), net("interruptor:centro"))
+        self.assertNotEqual(net("interruptor:centro"), net("interruptor:lado"))  # el interruptor corta
+        self.assertEqual(net("interruptor:lado"), net("mt3608:VIN+"))
+        self.assertEqual(net("tp4056:OUT-"), net("esp32:GND"))
+        self.assertEqual(net("divisor:medio"), net("esp32:D35"))
+
+
 if __name__ == "__main__":
     unittest.main()

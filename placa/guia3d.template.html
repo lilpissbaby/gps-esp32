@@ -254,21 +254,50 @@ scene.add(pantalla);
 const MODS = {
   sd: {pos: [-38, 38, -9], tam: [18, 18], color: 0x1f4fa8, nombre: 'lector SD'},
   gps: {pos: [-30, 112, -9], tam: [18, 18], color: 0x16202a, nombre: 'GPS L76K'},
-  mt3608: {pos: [36, 14, -9], tam: [17, 37], color: 0x1f4fa8, nombre: 'MT3608'},
-  divisor: {pos: [36, 48, -7], tam: [10, 6], color: 0xe8d7b0, nombre: 'divisor'},
+  bateria: {pos: [44, -47, -13], tam: [40, 29.2], color: 0xc9ced4, nombre: 'batería 803040', centro: -7},
+  tp4056: {pos: [44, -12, -10], tam: [17.6, 28.6], color: 0x1f4fa8, nombre: 'cargador TP4056', centro: -5},
+  interruptor: {pos: [76, 5, -10], tam: [8.6, 3.6], color: 0x26282b, nombre: 'interruptor'},
+  mt3608: {pos: [44, 22, -10], tam: [36.8, 17.2], color: 0x1f4fa8, nombre: 'MT3608'},
+  divisor: {pos: [72, 22, -10], tam: [4, 4], color: 0xe8d7b0, nombre: 'divisor'},
 };
+// Dónde está cada pata de los módulos de fuera (para los cables y las etiquetas).
+const ANCLA = {
+  'bateria:+': [48, -32.4, -12], 'bateria:-': [40, -32.4, -12],
+  'tp4056:OUT-': [37.5, 2, -10], 'tp4056:B-': [41.5, 2, -10], 'tp4056:B+': [46.5, 2, -10], 'tp4056:OUT+': [50.5, 2, -10],
+  'interruptor:libre': [73.5, 3, -10], 'interruptor:centro': [76, 3, -10], 'interruptor:lado': [78.5, 3, -10],
+  'mt3608:OUT+': [27, 26, -10], 'mt3608:OUT-': [27, 18, -10], 'mt3608:VIN+': [61, 26, -10], 'mt3608:VIN-': [61, 18, -10],
+  'divisor:R1': [72, 22, -10], 'divisor:R2': [72, 22, -10], 'divisor:medio': [72, 22, -10],
+};
+const NOMBRE_PATA = {'bateria:+': '+ rojo', 'bateria:-': '− negro', 'interruptor:centro': 'centro',
+  'interruptor:lado': 'lado', 'interruptor:libre': 'libre', 'divisor:medio': 'punto medio'};
+const nombrePata = k => NOMBRE_PATA[k] || k.split(':')[1].replace('-', '−');
 const modulos = {};
 for (const [k, m] of Object.entries(MODS)) {
   const g = new THREE.Group();
   if (k === 'divisor') {
-    for (const dx of [-3, 3]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 6, 12), M(0xd9c79a)); r.rotation.z = Math.PI / 2; r.position.set(m.pos[0] + dx, m.pos[1], m.pos[2]); g.add(r); }
+    // las dos resistencias se dibujan con sus cables (ver más abajo); aquí solo el punto medio
+    const pm = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8), M(0xf2f4f6, {metalness: 0.25, roughness: 0.25})); pm.position.set(...m.pos); g.add(pm);
+  } else if (k === 'bateria') {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(m.tam[0], m.tam[1], 8.1), M(m.color, {metalness: 0.3, roughness: 0.4})); b.position.set(...m.pos); g.add(b);
+    const pcm = box(m.tam[0] - 6, 4, 8.2, M(0x2a2f36)); pcm.position.set(m.pos[0], m.pos[1] + m.tam[1] / 2 - 2, m.pos[2]); g.add(pcm);
+  } else if (k === 'interruptor') {
+    const b = box(m.tam[0], m.tam[1], 3.6, M(m.color)); b.position.set(...m.pos); g.add(b);
+    const pal = box(1.6, 1.6, 2.4, M(0xe8e8e8)); pal.position.set(m.pos[0] - 1.4, m.pos[1], m.pos[2] - 2.8); g.add(pal);
+    for (const k2 of ['libre', 'centro', 'lado']) { const [x, y, z] = ANCLA['interruptor:' + k2]; const pa = box(0.6, 3, 0.4, mTin); pa.position.set(x, y + 0.6, z); g.add(pa); }
   } else {
     const b = box(m.tam[0], m.tam[1], 1.6, M(m.color)); b.position.set(...m.pos); g.add(b);
     if (k === 'gps') { const pa = box(12, 12, 4, M(0xc8b48a)); pa.position.set(m.pos[0], m.pos[1], m.pos[2] - 2.8); g.add(pa); }
-    if (k === 'mt3608') { const co = box(7, 7, 4, M(0x333333)); co.position.set(m.pos[0], m.pos[1] + 4, m.pos[2] - 2.8); g.add(co); }
+    if (k === 'mt3608') {
+      const co = box(7, 7, 4, M(0x333333)); co.position.set(m.pos[0] + 4, m.pos[1], m.pos[2] - 2.8); g.add(co);
+      const pot = box(6, 6, 4, M(0x2f6fd6)); pot.position.set(m.pos[0] - 8, m.pos[1], m.pos[2] - 2.8); g.add(pot);
+      const tor = box(1, 3.5, 0.6, M(0xe0be55)); tor.position.set(m.pos[0] - 8, m.pos[1], m.pos[2] - 5.1); g.add(tor);
+    }
+    if (k === 'tp4056') { const u = box(9, 7.3, 3.2, M(0xc9ced2, {metalness: 0.3})); u.position.set(m.pos[0], m.pos[1] - m.tam[1] / 2 + 3, m.pos[2] - 2.4); g.add(u); }
     if (k === 'sd') { const so = box(14, 13, 2, M(0xb9c0c6, {metalness: 0.3})); so.position.set(m.pos[0], m.pos[1] - 1, m.pos[2] - 1.8); g.add(so); }
   }
-  const t = textoSprite(m.nombre, 3.4, '#ffffff', 'rgba(9,34,40,.8)'); t.position.set(m.pos[0], m.pos[1] + m.tam[1] / 2 + 4, m.pos[2]); g.add(t);
+  const t = textoSprite(m.nombre, 3.4, '#ffffff', 'rgba(9,34,40,.8)'); if (m.centro) t.position.set(m.pos[0], m.pos[1], m.pos[2] + m.centro);  // el nombre encima, por detrás: sus patas ocupan el borde
+  else t.position.set(m.pos[0], m.pos[1] + m.tam[1] / 2 + 4, m.pos[2]);
+  g.add(t);
   modulos[k] = g; scene.add(g);
 }
 const NCOLOR = {blanco: 0xf2f2f2, naranja: 0xff8a00, 'marrón': 0x7a4a24, azul: 0x1f5fff, verde: 0x18a340};
@@ -314,16 +343,43 @@ const fueraCable = {};
 for (const o of D.offboard) {
   const mod = MODS[o.part], [hx, hy] = xy(o.hole);
   const k = D.offboard.filter(q => q.part === o.part).indexOf(o);
-  const sx = mod.pos[0] + (k - 2) * 2.4, sy = mod.pos[1] - mod.tam[1] / 2 + 1;
+  const an = ANCLA[o.part + ':' + o.pin];
+  const sx = an ? an[0] : mod.pos[0] + (k - 2) * 2.4, sy = an ? an[1] : mod.pos[1] - mod.tam[1] / 2 + 1, sz = an ? an[2] : mod.pos[2];
   const col = NCOLOR[o.note] ?? NETC[netOf(o.hole)] ?? 0x888888;
-  const pts = [V(sx, sy, mod.pos[2]), V(sx, sy - 3, mod.pos[2]), V(hx + (hx < 0 ? -4 : 4), hy, -6), V(hx, hy, -3), V(hx, hy, Z + 0.9)];
+  const pts = [V(sx, sy, sz), V(sx, sy, sz - 3), V(hx + (hx < 0 ? -4 : 4), hy, -8), V(hx, hy, -3), V(hx, hy, Z + 0.9)];
   const m = tubo(pts, 0.5, M(col, {roughness: 0.5}));
   fueraCable[o.part + ':' + o.pin] = m;
   items.push({mesh: m, paso: paso['fuera' + o.part + ':' + o.pin]});
 }
+// Alimentación: cables que van de módulo a módulo, en arco por detrás.
+PASOS.forEach((p, i) => (p.energia || []).forEach(([a, b]) => paso['energia' + a + '>' + b] = i));
+const COLOR_E = {rojo: 0xd8262b, negro: 0x1d1d1f};
+for (const w of D.power) {
+  const A = V(...ANCLA[w.a]), Bv = V(...ANCLA[w.b]);
+  const k = paso['energia' + w.a + '>' + w.b];
+  if (w.b.startsWith('divisor:')) {  // una resistencia de 100 kΩ de la pata del MT3608 al punto medio
+    const m = tubo([A, A.clone().add(V(0, 0, -2)), Bv.clone().add(V(0, 0, -2)), Bv], 0.3, mTin);
+    const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5, 14), M(0xd9c79a));
+    const mid = A.clone().add(Bv).multiplyScalar(0.5).add(V(0, 0, -2));
+    cuerpo.position.copy(mid);
+    cuerpo.quaternion.setFromUnitVectors(V(0, 1, 0), Bv.clone().sub(A).normalize());
+    m.add(cuerpo); cuerpo.position.sub(m.position);
+    items.push({mesh: m, paso: k});
+    continue;
+  }
+  const arco = A.clone().add(Bv).multiplyScalar(0.5); arco.z = Math.min(A.z, Bv.z) - 7;
+  const m = tubo([A, A.clone().add(V(0, 0, -3)), arco, Bv.clone().add(V(0, 0, -3)), Bv], 0.5, M(COLOR_E[w.color] ?? 0x888888, {roughness: 0.5}));
+  m.userData.propio = true;  // el rojo y el negro importan: no se pintan de amarillo
+  items.push({mesh: m, paso: k});
+}
 // gotas de estaño: {x, y, cara, paso, largo}
 const gotas = [];
 PASOS.forEach((p, i) => {
+  for (const par of (p.energia || [])) for (const k of par) {  // soldaduras en las patas de los módulos
+    if (k.startsWith('divisor:R')) continue;
+    const [x, y, z] = ANCLA[k]; gotas.push({x, y, z: z - 0.6, paso: i, largo: 1.6, h: k});
+  }
+  if ((p.energia || []).some(([, b]) => b.startsWith('divisor:'))) { const [x, y, z] = ANCLA['divisor:medio']; gotas.push({x, y, z: z - 0.6, paso: i, largo: 1.8, h: 'divisor:medio'}); }
   if (p.tipo === 'gotas') for (const [a, b] of p.gotas) { const [x, ya] = xy(a), yb = xy(b)[1]; gotas.push({x, y: (ya + yb) / 2, z: -Z - 0.35, paso: i, largo: yb - ya + 1.4, h: a}); }
   else for (const h of p.soldar) { const [x, y] = xy(h); gotas.push({x, y, z: Z + 0.3, paso: i, largo: 1.6, h}); }  // todo se suelda por delante
 });
@@ -371,13 +427,15 @@ function encuadre(p, cara) {
   p.agujeros.forEach(h => { const [x, y] = xy(h); pts.push([x, y]); });
   (p.ruta || []).forEach(q => pts.push(q));
   if (p.tipo === 'fuera') (p.fuera || []).forEach(([part]) => pts.push(MODS[part].pos));
+  (p.energia || []).forEach(par => par.forEach(k => pts.push(ANCLA[k])));
+  if (p.tipo === 'ajuste') ['OUT+', 'OUT-', 'VIN+', 'VIN-'].forEach(k => pts.push(ANCLA['mt3608:' + k]));
   if (p.tipo === 'pantalla') pts.push([-18.5, D.display.y[0]], [18.5, D.display.y[1]]);
   if (p.tipo === 'esp32' || p.tipo === 'patas') pts.push([D.esp32.x[0], D.esp32.y[0]], [D.esp32.x[1], D.esp32.y[1]]);
   if (!pts.length || p.tipo === 'intro' || p.tipo === 'prueba') return {objetivo: V(-1.27, 50.7, 0), dist: 165, yaw: cara === 'detrás' ? Math.PI + 0.5 : 0.5, pitch: -0.45};
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z = 0;
+  for (const [x, y, zz = 0] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z += zz / pts.length; }
   const tam = Math.max(x1 - x0, (y1 - y0) * 0.8, 16), asp = stage.clientWidth / Math.max(1, stage.clientHeight);
-  return {objetivo: V((x0 + x1) / 2, (y0 + y1) / 2, 0), dist: Math.min(220, tam * (asp < 1 ? 2.6 : 1.9) + 18),
+  return {objetivo: V((x0 + x1) / 2, (y0 + y1) / 2, z), dist: Math.min(220, tam * (asp < 1 ? 2.6 : 1.9) + 18),
           yaw: cara === 'detrás' ? Math.PI + 0.12 : 0.12, pitch: -0.42};
 }
 const giro = (de, a) => de + Math.atan2(Math.sin(a - de), Math.cos(a - de));  // el ángulo equivalente más cerca
@@ -428,10 +486,11 @@ function estadoBase() {  // todo lo de pasos anteriores, hecho; lo de después, 
   for (const it of items) {
     it.mesh.visible = it.paso <= i;
     crecer(it.mesh, it.paso < i ? 1 : 0);
-    it.mesh.material = it.paso === i ? mBrillo : it.mesh.userData.mat;  // lo nuevo, en amarillo
+    it.mesh.material = it.paso === i && !it.mesh.userData.propio ? mBrillo : it.mesh.userData.mat;  // lo nuevo, en amarillo
   }
   for (const [k, g] of Object.entries(modulos)) {
-    const desde = Math.min(...PASOS.map((p, j) => (p.fuera || []).some(f => f[0] === k) ? j : 1e9));
+    const desde = Math.min(...PASOS.map((p, j) => (p.fuera || []).some(f => f[0] === k) ||
+      (p.energia || []).some(par => par.some(x => x.startsWith(k + ':'))) ? j : 1e9));
     g.visible = i >= desde;
   }
   hechasDelPaso = new Set();
@@ -454,6 +513,15 @@ function animacion(p) {
     t.push({dur: 0.3, fn: () => { soldador.visible = false; }});
   };
   const crecerItems = (meshes, dur) => meshes.forEach(m => t.push({dur, fn: f => { m.visible = true; crecer(m, f); }}));
+  const visitarPatas = keys => {  // el soldador en las patas de los módulos (por detrás)
+    const dir = V(0.25, 0.55, -1).normalize();
+    for (const k of keys) {
+      const [x, y, z] = ANCLA[k], punto = V(x, y, z - 0.6);
+      t.push({dur: 0.45, fn: f => { soldador.visible = true; apuntar(soldador, punto.clone().addScaledVector(dir, (1 - Math.min(1, f * 2)) * 6), dir); if (f > 0.6) { hechasDelPaso.add(k); ponerGotas(vistaGotas, hechasDelPaso); } }});
+    }
+    t.push({dur: 0.3, fn: () => { soldador.visible = false; }});
+  };
+  const deEnergia = items.filter(it => it.paso === i && PASOS[i].energia);
   switch (p.tipo) {
     case 'esp32': t.push({dur: 1.6, fn: f => { esp.visible = true; esp.position.z = -30 * (1 - f) ** 2; }}); break;
     case 'patas': visitar(p.soldar, 'delante', 0.16); t.push({dur: 0.6, fn: f => ponerPines(2.2 - 1.6 * f)}); break;
@@ -466,10 +534,20 @@ function animacion(p) {
     case 'puente': crecerItems(items.filter(it => it.paso === i).map(it => it.mesh), 0.9); visitar(p.soldar, 'delante'); break;
     case 'cable': crecerItems(items.filter(it => it.paso === i).map(it => it.mesh), 1.8); visitar(p.soldar, 'delante'); break;
     case 'fuera': {
+      crecerItems(deEnergia.map(it => it.mesh), 1.0);
       crecerItems((p.fuera || []).map(f => fueraCable[f.join(':')]).filter(Boolean), 0.7);
       const cam2 = encuadre({agujeros: p.agujeros, tipo: 'x'}, 'delante');
       t.push({dur: 1.0, fn: () => { if (!manual) Object.assign(deseo, cam2, {yaw: giro(yaw, cam2.yaw)}); }});
       visitar(p.soldar, 'delante');
+      break;
+    }
+    case 'energia':
+      crecerItems(deEnergia.map(it => it.mesh), 1.1);
+      visitarPatas([...new Set(p.energia.flat().map(k => k.startsWith('divisor:') ? 'divisor:medio' : k))]);
+      break;
+    case 'ajuste': {
+      const objetivos = ['mt3608:OUT+', 'mt3608:OUT-'], dirs = [V(0.35, 0.7, -1), V(0.35, -0.7, -1)];  // hacia fuera de la placa
+      t.push({dur: 1.2, fn: f => objetivos.forEach((k, n) => { const [x, y, z] = ANCLA[k]; sondas[n].visible = true; apuntar(sondas[n], V(x, y, z - 0.5).addScaledVector(dirs[n].clone().normalize(), (1 - f) * 25), dirs[n]); })});
       break;
     }
     case 'pantalla': t.push({dur: 1.4, fn: f => { pantalla.visible = true; pantalla.position.z = 30 * (1 - f) ** 2; }}); break;
@@ -505,6 +583,22 @@ function ponerEtiquetas(p) {
   const pin = {};
   (p.fuera || []).forEach(([part, n]) => D.offboard.filter(o => o.part === part && o.pin === n).forEach(o => pin[o.hole] = (pin[o.hole] ? pin[o.hole] + ' + ' : '') + n));
   const lado = p.cara === 'detrás' ? -1 : 1;
+  const patas = [...new Set((p.energia || []).flat().filter(k => !k.startsWith('divisor:R')))];
+  if (p.tipo === 'energia' && patas.some(k => k.startsWith('interruptor'))) patas.push('interruptor:libre');
+  if ((p.energia || []).some(([, b]) => b.startsWith('divisor:'))) patas.push('divisor:medio');
+  if (p.tipo === 'ajuste') patas.push('mt3608:OUT+', 'mt3608:OUT-');
+  for (const k of patas) {
+    const el = document.createElement('div');
+    el.className = 'lab mod';
+    el.textContent = nombrePata(k) + (p.tipo === 'ajuste' ? (k.endsWith('+') ? ' · punta roja' : ' · punta negra') : '');
+    labels.appendChild(el);
+    const [x, y, z] = ANCLA[k];
+    etiquetas.push({el, v: V(x, y, z - 1), dy: k === 'interruptor:centro' ? 24 : 0});
+  }
+  if (p.tipo === 'ajuste') {
+    const el = document.createElement('div'); el.className = 'lab'; el.textContent = 'Gira el tornillo hasta 5,0 V';
+    labels.appendChild(el); const [x, y, z] = MODS.mt3608.pos; etiquetas.push({el, v: V(x - 8, y + 6, z - 6)});
+  }
   for (const h of hs) {
     const el = document.createElement('div');
     el.className = 'lab';
@@ -522,7 +616,7 @@ function moverEtiquetas() {
     const fuera = tmp.z > 1 || tmp.x < -1.1 || tmp.x > 1.1 || tmp.y < -1.1 || tmp.y > 1.1;
     e.el.style.display = fuera ? 'none' : '';
     e.el.style.left = ((tmp.x + 1) / 2 * w) + 'px';
-    e.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+    e.el.style.top = ((1 - tmp.y) / 2 * h + (e.dy || 0)) + 'px';
   }
 }
 
